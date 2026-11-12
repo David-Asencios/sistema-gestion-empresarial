@@ -1,0 +1,258 @@
+@if (iniciando) {
+  <div class="cargando" role="status">Cargando Gestión Comercial…</div>
+} @else if (!sesion.perfil()) {
+  <main class="acceso">
+    <section class="acceso-marca">
+      <div class="marca"><img src="logo-incovec.png" alt=""><span>INCOVEC</span></div>
+      <div class="acceso-texto"><h1>Gestión<br>comercial</h1><p>Clientes, oportunidades y cotizaciones.</p></div>
+    </section>
+    <section class="acceso-form">
+      <form (ngSubmit)="ingresar()" #formLogin="ngForm">
+        <h2>Iniciar sesión</h2>
+        <p>Ingresa con tu cuenta de trabajo.</p>
+        @if (sesion.aviso()) { <div class="aviso" role="status">{{ sesion.aviso() }}</div> }
+        @if (error) { <div class="error" role="alert">{{ error }}</div> }
+        <label>Usuario<input name="username" autocomplete="username" [(ngModel)]="login.username" required maxlength="50"></label>
+        <label>Contraseña<input type="password" name="password" autocomplete="current-password" [(ngModel)]="login.password" required maxlength="128"></label>
+        <button mat-flat-button type="submit" [disabled]="ocupado || formLogin.invalid">{{ ocupado ? 'Ingresando…' : 'Ingresar' }}</button>
+      </form>
+    </section>
+  </main>
+} @else {
+  <div class="workspace">
+    <aside class="sidebar">
+      <div class="marca"><img src="logo-incovec.png" alt=""><span>INCOVEC</span></div>
+      <nav aria-label="Secciones">
+        @if (!sesion.perfil()?.requiereCambioClave) {
+          <button [class.actual]="vista === 'inicio' && !cambioAbierto" (click)="navegar('inicio')" [disabled]="ocupado"><span>⌂</span> Resumen</button>
+          @for (mod of modulos; track mod) {
+            @if (mod !== 'usuarios' || admin) {
+              <button [class.actual]="vista === mod && !cambioAbierto" (click)="navegar(mod)" [disabled]="ocupado"><span>{{ iconos[mod] }}</span> {{ titulos[mod] }}</button>
+            }
+          }
+        }
+      </nav>
+      <div class="cuenta">
+        <strong>{{ sesion.perfil()?.nombreCompleto }}</strong>
+        <small>{{ etiqueta(sesion.perfil()?.rol) }}</small>
+        <button (click)="cambioAbierto = true; cerrarEdicion()" [disabled]="ocupado">Cambiar contraseña</button>
+        <button (click)="salir()" [disabled]="ocupado">Cerrar sesión</button>
+      </div>
+    </aside>
+
+    <main class="principal">
+      <header class="barra"><span>Gestión Comercial</span><span class="rol">{{ etiqueta(sesion.perfil()?.rol) }}</span></header>
+      <div class="contenido">
+        @if (error) { <div class="error" role="alert">{{ error }}</div> }
+        @if (mensaje) { <div class="aviso" role="status">{{ mensaje }}</div> }
+
+        @if (cambioAbierto) {
+          <div class="panel clave">
+            <h1>Cambiar contraseña</h1>
+            @if (sesion.perfil()?.requiereCambioClave) { <p>Reemplaza tu contraseña temporal para acceder a la aplicación.</p> }
+            <form #formClave="ngForm" (ngSubmit)="cambiarClave()">
+              <label>Contraseña actual<input type="password" name="actual" autocomplete="current-password" [(ngModel)]="cambio.passwordActual" required maxlength="128"></label>
+              <label>Nueva contraseña<input type="password" name="nueva" autocomplete="new-password" [(ngModel)]="cambio.passwordNueva" required minlength="12" maxlength="128"><small>Entre 12 y 128 caracteres.</small></label>
+              <label>Confirma la nueva contraseña<input type="password" name="confirma" autocomplete="new-password" [(ngModel)]="cambio.confirmacion" required></label>
+              <div class="acciones"><button mat-flat-button type="submit" [disabled]="ocupado || formClave.invalid">Guardar contraseña</button>
+              @if (!sesion.perfil()?.requiereCambioClave) { <button mat-button type="button" (click)="cambioAbierto = false">Cancelar</button> }</div>
+            </form>
+            <button mat-button type="button" (click)="salir(true)" [disabled]="ocupado">Cerrar sesión en todos los dispositivos</button>
+          </div>
+        } @else if (vista === 'inicio') {
+          <div class="encabezado"><div><h1>Resumen comercial</h1><p>Consulta los registros y continúa con tus cotizaciones.</p></div>
+            <button mat-flat-button (click)="navegar('cotizaciones')" [disabled]="ocupado">Ver cotizaciones</button></div>
+          <div class="estadisticas">
+            <button (click)="navegar('cotizaciones')" [disabled]="ocupado"><span>Cotizaciones</span><strong>{{ resumen.cotizaciones }}</strong><span>Ver listado ↗</span></button>
+            <button (click)="navegar('clientes')" [disabled]="ocupado"><span>Clientes</span><strong>{{ resumen.clientes }}</strong><span>Ver listado ↗</span></button>
+            <button (click)="navegar('oportunidades')" [disabled]="ocupado"><span>Oportunidades</span><strong>{{ resumen.oportunidades }}</strong><span>Ver listado ↗</span></button>
+          </div>
+          <section class="panel">
+            <h2>Cotizaciones recientes</h2>
+            @if (recientes.length) {
+              <div class="tabla"><table><thead><tr><th>Código</th><th>Cliente</th><th>Estado</th><th class="derecha">Total</th><th></th></tr></thead>
+              <tbody>@for (fila of recientes; track fila['id']) {
+                <tr><td><strong>{{ fila['codigo'] }}</strong></td><td>{{ fila['oportunidad']?.cliente?.razonSocial }}</td><td><span class="estado" [attr.data-estado]="fila['estado']">{{ etiqueta(fila['estado']) }}</span></td>
+                <td class="derecha">{{ fila['total'] | currency:'PEN':'S/ ' }}</td><td><button mat-button (click)="abrirCotizacion(fila)" [disabled]="ocupado">Abrir</button></td></tr>
+              }</tbody></table></div>
+            } @else { <div class="vacio">Todavía no hay cotizaciones. Registra un cliente y una oportunidad para comenzar.</div> }
+          </section>
+        } @else {
+          <div class="encabezado"><div><h1>{{ titulos[modulo] }}</h1><p>{{ total }} {{ total === 1 ? 'registro' : 'registros' }}</p></div>
+            @if (editable) { <button mat-flat-button (click)="editar()" [disabled]="ocupado">+ Nuevo registro</button> }</div>
+          <section class="panel">
+            <form class="filtros" (ngSubmit)="buscar()">
+              <label>{{ modulo === 'cotizaciones' ? 'Código' : 'Buscar' }}<input name="buscar" [(ngModel)]="consulta" maxlength="100" placeholder="Escribe para filtrar"></label>
+              @if (modulo !== 'usuarios') {
+                <label>{{ modulo === 'oportunidades' ? 'Etapa' : 'Estado' }}
+                  <select name="filtro" [(ngModel)]="filtro"><option value="">Todos</option>
+                    @if (modulo === 'cotizaciones' || modulo === 'oportunidades') {
+                      @for (opcion of (modulo === 'cotizaciones' ? estados : etapas); track opcion) { <option [value]="opcion">{{ etiqueta(opcion) }}</option> }
+                    } @else { <option value="true">Activos</option><option value="false">Inactivos</option> }
+                  </select>
+                </label>
+                @if (modulo === 'cotizaciones') {
+                  <label>Desde<input type="date" name="desde" [(ngModel)]="desde"></label>
+                  <label>Hasta<input type="date" name="hasta" [(ngModel)]="hasta"></label>
+                }
+                <label>Orden<select name="orden" [(ngModel)]="orden"><option value="id">Registro</option>
+                  @switch (modulo) {
+                    @case ('cotizaciones') { <option value="fechaEmision">Emisión</option><option value="total">Total</option><option value="codigo">Código</option> }
+                    @case ('clientes') { <option value="razonSocial">Razón social</option> }
+                    @case ('oportunidades') { <option value="titulo">Título</option> }
+                    @default { <option value="nombre">Nombre</option><option value="precioReferencial">Precio</option> }
+                  }
+                </select></label>
+                <label>Dirección<select name="direccion" [(ngModel)]="direccion"><option value="desc">Descendente</option><option value="asc">Ascendente</option></select></label>
+              }
+              <button mat-stroked-button type="submit" [disabled]="ocupado">Buscar</button>
+            </form>
+
+            @if (datos.length) {
+              <div class="tabla"><table><thead><tr>
+                <th>{{ modulo === 'cotizaciones' ? 'Código' : 'Nombre' }}</th><th>Información</th><th>Estado</th><th class="derecha">Acciones</th>
+              </tr></thead><tbody>
+                @for (fila of datos; track fila['id']) {
+                  <tr>
+                    <td><strong>{{ nombre(fila) }}</strong></td>
+                    <td>@switch (modulo) {
+                      @case ('clientes') { {{ fila['ruc'] || 'Sin RUC' }} · {{ fila['nombreContacto'] }} }
+                      @case ('oportunidades') { {{ fila['cliente']?.razonSocial }} · {{ etiqueta(fila['canalOrigen']) }} }
+                      @case ('cotizaciones') { {{ fila['oportunidad']?.cliente?.razonSocial }} · {{ fila['total'] | currency:'PEN':'S/ ' }} }
+                      @case ('usuarios') { {{ fila['username'] }} · {{ etiqueta(fila['rol']) }} }
+                      @default { {{ fila['precioReferencial'] | currency:'PEN':'S/ ' }} }
+                    }</td>
+                    <td><span class="estado" [attr.data-estado]="fila['estado'] || fila['etapa'] || (fila['activo'] ? 'ACTIVO' : 'INACTIVO')">{{ fila['estado'] || fila['etapa'] ? etiqueta(fila['estado'] || fila['etapa']) : (fila['activo'] ? 'Activo' : 'Inactivo') }}</span></td>
+                    <td><div class="acciones derecha">
+                      @if (modulo === 'cotizaciones') {
+                        <button mat-button (click)="abrirCotizacion(fila)" [disabled]="ocupado">Abrir</button>
+                        <button mat-button (click)="descargar(fila)" [disabled]="ocupado">PDF</button>
+                      }
+                      @if (editable && (modulo !== 'cotizaciones' || fila['estado'] === 'BORRADOR')) {
+                        <button mat-button (click)="editar(fila)" [disabled]="ocupado">Editar</button>
+                      }
+                      @if (modulo === 'usuarios' && fila['id'] !== sesion.perfil()?.id) {
+                        <button mat-button (click)="restablecer(fila)" [disabled]="ocupado">Restablecer clave</button>
+                      }
+                      @if ((admin && modulo !== 'usuarios' && modulo !== 'cotizaciones') || (modulo === 'cotizaciones' && fila['estado'] === 'BORRADOR')) {
+                        <button mat-button class="peligro" (click)="eliminar(fila)" [disabled]="ocupado">Eliminar</button>
+                      }
+                    </div></td>
+                  </tr>
+                }
+              </tbody></table></div>
+            } @else { <div class="vacio">{{ ocupado ? 'Cargando…' : 'No hay registros para mostrar.' }}</div> }
+
+            @if (totalPaginas > 1 && modulo !== 'usuarios') {
+              <div class="paginacion">
+                <button mat-button (click)="paginar(-1)" [disabled]="ocupado || pagina === 0">Anterior</button>
+                <span>Página {{ pagina + 1 }} de {{ totalPaginas }}</span>
+                <button mat-button (click)="paginar(1)" [disabled]="ocupado || pagina + 1 >= totalPaginas">Siguiente</button>
+              </div>
+            }
+          </section>
+
+          @if (formulario; as f) {
+            <section class="panel editor" id="editor">
+              <div class="encabezado"><h2>{{ editando ? 'Editar registro' : 'Nuevo registro' }}</h2><button mat-button (click)="formulario = null">Cerrar</button></div>
+              <form #formRegistro="ngForm" (ngSubmit)="guardar()">
+                <div class="campos">
+                  @for (campo of campos; track campo.key) {
+                    <label [class.ancho]="campo.type === 'textarea'" [class.check]="campo.type === 'checkbox'">
+                      {{ campo.label }}
+                      @switch (campo.type) {
+                        @case ('select') {
+                          <select [name]="campo.key" [(ngModel)]="f[campo.key]" [required]="!!campo.required">
+                            <option [ngValue]="null">Selecciona</option>
+                            @if (campo.fuente) {
+                              @for (opcion of (referencias[campo.fuente] || []); track opcion['id']) { <option [ngValue]="opcion['id']">{{ nombre(opcion) }}</option> }
+                            } @else {
+                              @for (opcion of (campo.options || []); track opcion) { <option [ngValue]="opcion">{{ etiqueta(opcion) }}</option> }
+                            }
+                          </select>
+                        }
+                        @case ('textarea') { <textarea [name]="campo.key" [(ngModel)]="f[campo.key]" rows="3"></textarea> }
+                        @case ('checkbox') { <input type="checkbox" [name]="campo.key" [(ngModel)]="f[campo.key]"> }
+                        @case ('number') { <input type="number" [name]="campo.key" [(ngModel)]="f[campo.key]" [required]="!!campo.required" [attr.min]="campo.min" [attr.step]="campo.step || '1'"> }
+                        @default { <input [type]="campo.type || 'text'" [name]="campo.key" [(ngModel)]="f[campo.key]" [required]="!!campo.required" [attr.maxlength]="campo.max" [attr.minlength]="campo.type === 'password' ? 12 : null" [attr.autocomplete]="campo.type === 'password' ? 'new-password' : null"> }
+                      }
+                    </label>
+                  }
+                </div>
+                <div class="acciones"><button mat-flat-button type="submit" [disabled]="ocupado || formRegistro.invalid">Guardar</button><button mat-button type="button" (click)="formulario = null">Cancelar</button></div>
+              </form>
+            </section>
+          }
+
+          @if (reseteando; as fila) {
+            <section class="panel editor clave">
+              <h2>Restablecer contraseña</h2><p>{{ fila['nombreCompleto'] }} deberá cambiar la nueva contraseña temporal al ingresar.</p>
+              <form #formReset="ngForm" (ngSubmit)="guardarRestablecimiento()">
+                <label>Nueva contraseña temporal<input type="password" name="temporal" autocomplete="new-password" [(ngModel)]="claveTemporal" required minlength="12" maxlength="128"></label>
+                <div class="acciones"><button mat-flat-button type="submit" [disabled]="ocupado || formReset.invalid">Restablecer</button><button mat-button type="button" (click)="reseteando = null; claveTemporal = ''">Cancelar</button></div>
+              </form>
+            </section>
+          }
+
+          @if (cotizacion; as c) {
+            <section class="panel editor">
+              <div class="encabezado"><div><h2>{{ c['codigo'] }}</h2><p>{{ c['oportunidad']?.cliente?.razonSocial }} · {{ c['oportunidad']?.titulo }}</p></div>
+                <div class="acciones"><button mat-stroked-button (click)="descargar(c)" [disabled]="ocupado">Descargar PDF</button><button mat-button (click)="cotizacion = null; detalle = null">Cerrar</button></div>
+              </div>
+              <div class="datos-cot"><span class="estado" [attr.data-estado]="c['estado']">{{ etiqueta(c['estado']) }}</span><span>Emisión {{ c['fechaEmision'] }}</span><span>Vence {{ c['fechaVencimiento'] }}</span></div>
+              @if (c['alcanceServicio']) { <p class="alcance">{{ c['alcanceServicio'] }}</p> }
+              <div class="encabezado detalles"><h3>Detalles</h3>
+                @if (c['estado'] === 'BORRADOR') { <button mat-stroked-button (click)="editarDetalle()" [disabled]="ocupado">+ Agregar detalle</button> }</div>
+              <div class="tabla"><table><thead><tr><th>Descripción</th><th>Cantidad</th><th>Precio unitario</th><th>Descuento</th><th class="derecha">Importe</th><th></th></tr></thead><tbody>
+              @for (fila of detalles; track fila['id']) {
+                <tr><td>{{ fila['descripcion'] }}</td><td>{{ fila['cantidad'] }}</td><td>{{ fila['precioUnitario'] | currency:'PEN':'S/ ' }}</td>
+                  <td>{{ fila['descuentoTotal'] | currency:'PEN':'S/ ' }}</td><td class="derecha">{{ fila['subtotal'] | currency:'PEN':'S/ ' }}</td>
+                  <td>@if (c['estado'] === 'BORRADOR') { <div class="acciones"><button mat-button (click)="editarDetalle(fila)" [disabled]="ocupado">Editar</button><button mat-button class="peligro" (click)="quitarDetalle(fila)" [disabled]="ocupado">Quitar</button></div> }</td>
+                </tr>
+              } @empty { <tr><td colspan="6" class="vacio">Agrega servicios o productos para calcular el total.</td></tr> }
+              </tbody></table></div>
+
+              @if (detalle; as d) {
+                <form #formDetalle="ngForm" class="detalle-form" (ngSubmit)="guardarDetalle()">
+                  <div class="campos">
+                    <label>Tipo<select name="tipo" [(ngModel)]="d['tipo']" (ngModelChange)="d['conceptoId'] = null"><option value="servicios">Servicio</option><option value="productos">Producto</option></select></label>
+                    <label>Concepto<select name="concepto" [ngModel]="d['conceptoId']" (ngModelChange)="seleccionarConcepto($event)" required>
+                      <option [ngValue]="null">Selecciona</option>
+                      @for (fila of opcionesConcepto(); track fila['id']) { <option [ngValue]="fila['id']">{{ fila['nombre'] }}</option> }
+                    </select></label>
+                    <label class="ancho">Descripción<input name="descripcion" [(ngModel)]="d['descripcion']" required maxlength="200"></label>
+                    <label>Cantidad<input name="cantidad" type="number" [(ngModel)]="d['cantidad']" min="0.01" step="0.01" required></label>
+                    <label>Precio unitario (S/)<input name="precio" type="number" [(ngModel)]="d['precioUnitario']" min="0" step="0.01" required></label>
+                    <label>Descuento<select name="descuento" [(ngModel)]="d['tipoDescuento']"><option value="NINGUNO">Sin descuento</option><option value="MONTO">Monto por unidad</option><option value="PORCENTAJE">Porcentaje</option></select></label>
+                    @if (d['tipoDescuento'] !== 'NINGUNO') {
+                      <label>Valor del descuento<input name="valorDescuento" type="number" [(ngModel)]="d['valorDescuento']" min="0" step="0.01" required></label>
+                    }
+                  </div>
+                  <div class="acciones"><button mat-flat-button type="submit" [disabled]="ocupado || formDetalle.invalid">Guardar detalle</button><button mat-button type="button" (click)="detalle = null">Cancelar</button></div>
+                </form>
+              }
+              <div class="totales"><span>Subtotal <strong>{{ c['subtotal'] | currency:'PEN':'S/ ' }}</strong></span><span>IGV <strong>{{ c['igv'] | currency:'PEN':'S/ ' }}</strong></span><span class="total">Total <strong>{{ c['total'] | currency:'PEN':'S/ ' }}</strong></span></div>
+              <div class="acciones">
+                @if (c['estado'] === 'BORRADOR') { <button mat-flat-button (click)="cambiarEstado('ENVIADA')" [disabled]="ocupado || !detalles.length">Marcar enviada</button> }
+                @if (c['estado'] === 'ENVIADA') {
+                  <button mat-flat-button (click)="cambiarEstado('ACEPTADA')" [disabled]="ocupado">Registrar aceptación</button>
+                  <button mat-stroked-button (click)="cambiarEstado('RECHAZADA')" [disabled]="ocupado">Registrar rechazo</button>
+                  <button mat-stroked-button (click)="cambiarEstado('VENCIDA')" [disabled]="ocupado">Marcar vencida</button>
+                }
+              </div>
+            </section>
+          }
+        }
+      </div>
+    </main>
+  </div>
+  @if (confirmacion; as confirmarAccion) {
+    <div class="modal-fondo">
+      <section class="modal panel" role="alertdialog" aria-modal="true" aria-labelledby="confirmacion-titulo">
+        <h2 id="confirmacion-titulo">{{ confirmarAccion.titulo }}</h2>
+        <p>{{ confirmarAccion.mensaje }}</p>
+        <div class="acciones"><button mat-button (click)="confirmacion = null">Cancelar</button><button mat-flat-button (click)="confirmar()" [disabled]="ocupado">Confirmar</button></div>
+      </section>
+    </div>
+  }
+}

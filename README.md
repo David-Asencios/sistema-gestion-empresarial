@@ -1,36 +1,65 @@
-# Sistema de Gestión Comercial
+# Sistema de Gestión Comercial App
 
-Backend Java 21, Spring Boot, JPA y MySQL 8. El frontend Angular está pendiente.
+Aplicación local para gestionar clientes, oportunidades, productos, servicios y cotizaciones. Usa Java 21, Spring Boot, Spring Security, MySQL 8 y Angular 21. El backend escucha en el puerto 8081 y la interfaz en el 4201.
 
-## Ejecución local
+## Primer arranque en Windows
 
-La base de desarrollo configurada en IntelliJ es `sistema_gestion_comercial`.
-Las credenciales se reciben mediante `DB_URL`, `DB_USERNAME` y `DB_PASSWORD`.
-`.env.example` documenta las variables; `.env` no se versiona ni se carga automáticamente por Spring.
+Necesitas JDK 21, MySQL 8 y Node.js 24 con npm. Puedes ejecutar los comandos de PowerShell en dos pestañas de la terminal de IntelliJ IDEA, desde la raíz de esta copia.
 
-En IntelliJ, configurar esas variables en la ejecución de `BackendApplication`.
-Desde PowerShell, en la raíz del repositorio, cargar el `.env` sin ejecutar su contenido:
+### 1. Crear la base independiente
 
-```powershell
-Get-Content -LiteralPath .env | ForEach-Object {
-    if ($_ -match '^\s*(DB_URL|DB_USERNAME|DB_PASSWORD)\s*=\s*(.*)\s*$') {
-        [Environment]::SetEnvironmentVariable($matches[1], $matches[2].Trim().Trim('"').Trim("'"), 'Process')
-    }
-}
-Set-Location backend
-.\mvnw.cmd spring-boot:run
+En MySQL Workbench, entra con un usuario autorizado para crear bases y cuentas. Cambia `REEMPLAZA_ESTA_CLAVE` por una contraseña de MySQL propia antes de ejecutar:
+
+```sql
+CREATE DATABASE IF NOT EXISTS sistema_gestion_comercial_app
+  CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
+
+CREATE USER 'comercial_app'@'localhost' IDENTIFIED BY 'REEMPLAZA_ESTA_CLAVE';
+GRANT SELECT, INSERT, UPDATE, DELETE, CREATE, ALTER, INDEX, REFERENCES
+ON sistema_gestion_comercial_app.* TO 'comercial_app'@'localhost';
 ```
 
-Antes del primer arranque con descuentos, aplicar una sola vez
-`backend/src/main/resources/db/manual/001_descuentos_detalle.sql` sobre la base existente.
-El script agrega cuatro columnas con valores iniciales `NINGUNO` y cero, sin recalcular
-los importes históricos. MySQL hace commit implícito de este cambio de esquema.
-No ejecutarlo si las columnas ya existen. La aplicación todavía usa `ddl-auto=update`;
-el versionado automático de migraciones queda pendiente.
+La aplicación crea sus tablas al arrancar. La base empieza sin clientes, catálogos ni cotizaciones. La secuencia de códigos `COT-` es propia de esta base.
 
-Para la numeración concurrente, aplicar también una vez
-`backend/src/main/resources/db/manual/002_secuencia_cotizacion.sql`, con la aplicación
-detenida. Crea e inicializa el contador sin cambiar los códigos existentes.
+### 2. Levantar el backend
+
+```powershell
+Copy-Item .env.example .env
+```
+
+Abre `.env` y escribe en `APP_DB_PASSWORD` la contraseña de MySQL del paso anterior. En el primer arranque, el script te pedirá otra contraseña para la cuenta temporal de la aplicación.
+
+```powershell
+.\scripts\iniciar-backend.ps1 -PrimerInicio
+```
+
+En los arranques posteriores usa `.\scripts\iniciar-backend.ps1`. El usuario inicial de la aplicación es `admin`. Puedes elegir otro con `APP_ADMIN_USERNAME` en `.env` antes del primer inicio.
+
+### 3. Levantar Angular
+
+En la segunda terminal:
+
+```powershell
+Set-Location frontend
+npm.cmd ci
+npm.cmd start
+```
+
+Abre [la aplicación local](http://127.0.0.1:4201). Usa la cuenta `admin` y cambia la contraseña temporal en el primer acceso.
+
+## Primer recorrido
+
+1. Como **Administrador**, crea un producto o servicio y una cuenta **Comercial** desde Usuarios.
+2. Ingresa con la cuenta Comercial y cambia su contraseña temporal.
+3. Registra un cliente y crea una oportunidad asociada.
+4. Crea una cotización desde esa oportunidad. Agrega los ítems y descuentos que correspondan.
+5. Descarga el PDF y registra el envío. Registra después la respuesta del cliente.
+
+La cartera es compartida. Comercial puede gestionar clientes, oportunidades y cotizaciones, y consultar los catálogos. Administrador también puede mantener catálogos, gestionar cuentas y eliminar clientes u oportunidades cuando las reglas del negocio lo permiten.
+
+El panel inicial muestra los totales de clientes, oportunidades y cotizaciones, junto con las cotizaciones recientes.
+
+Las sesiones se guardan en MySQL. Caducan a los 30 minutos sin actividad o a las 8 horas desde el inicio. Puedes cerrar solo la sesión actual o todas las de tu cuenta. El cambio de contraseña, la desactivación y el cambio de rol revocan las sesiones afectadas. El límite de intentos se mantiene en memoria del proceso local.
 
 ## Pruebas
 
@@ -39,31 +68,12 @@ Set-Location backend
 .\mvnw.cmd test
 ```
 
-Las pruebas habituales usan H2 en memoria mediante el perfil `test`; no usan ni modifican MySQL.
-Incluyen API HTTP, persistencia, descuentos, recálculos, bloqueo por estado y generación de PDF.
-Los documentos de verificación se generan en `backend/target/pdf-verification/`.
+La suite habitual usa H2 y cubre los permisos, el cambio de contraseña, la revocación y el flujo HTTP hasta el PDF, además de las reglas comerciales existentes.
 
-Para comprobar el esquema MySQL y las consultas reales, cargar las variables de conexión,
-establecer `$env:MYSQL_VERIFY = 'true'` y ejecutar
-`.\mvnw.cmd '-Dtest=MySqlSchemaTests' test` desde `backend/`.
-Esta comprobación fuerza `ddl-auto=validate` y solo lee datos. Después, eliminar la variable
-con `Remove-Item Env:MYSQL_VERIFY`.
+```powershell
+Set-Location frontend
+npm.cmd ci
+npm.cmd run build
+```
 
-El contrato y las reglas de descuentos están documentados en [docs/descuentos.md](docs/descuentos.md).
-Los DTO de clientes y oportunidades, sus campos editables y valores predeterminados
-se describen en [docs/dto-clientes-oportunidades.md](docs/dto-clientes-oportunidades.md).
-Los contratos de servicios y productos y los límites de sus precios están en
-[docs/dto-catalogos.md](docs/dto-catalogos.md).
-Las búsquedas, filtros y paginación de clientes, oportunidades, cotizaciones,
-servicios y productos se describen en
-[docs/busquedas-paginadas.md](docs/busquedas-paginadas.md).
-Las reglas de clientes, oportunidades y envío/aceptación se explican en
-[docs/validaciones-comerciales.md](docs/validaciones-comerciales.md).
-La numeración y los bloqueos se explican en [docs/numeracion-y-concurrencia.md](docs/numeracion-y-concurrencia.md).
-El recorrido HTTP integrado y la colección importable se describen en [postman/README.md](postman/README.md).
-La propuesta de usuarios, roles y permisos está en
-[docs/usuarios-roles-permisos.md](docs/usuarios-roles-permisos.md).
-Todavía no está aplicada al backend; están confirmados los roles Administrador
-y Comercial, con cartera compartida.
-El diseño propuesto de login, cookies, caducidad y revocación de sesiones está en
-[docs/autenticacion-sesiones.md](docs/autenticacion-sesiones.md); aún no está implementado.
+Los documentos de diseño originales están en [docs](docs). La colección en [postman](postman) corresponde a los contratos comerciales de la etapa previa a la autenticación.

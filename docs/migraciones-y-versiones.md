@@ -1,6 +1,6 @@
 # Migraciones y control de versiones de formularios
 
-**Estado: preparado en una rama aislada. No aplicado a la base operativa.**
+**Estado: activado en la copia independiente, después de la autorización del usuario.**
 
 ## Qué cambia para el usuario
 
@@ -58,11 +58,11 @@ Flyway añade además su tabla flyway_schema_history para registrar línea base 
 - APP_DB_NAME permite elegir la base, manteniendo sistema_gestion_comercial_app como valor predeterminado. El script de arranque carga esa variable del .env.
 - El perfil H2 test y el perfil mysql-verify desactivan Flyway. El de verificación mantiene cuentas SELECT y exclusión de inicializadores y limpieza de sesiones.
 
-No activar esta versión del código sobre la instalación existente antes de completar su línea base y V2.
+En otras instalaciones existentes, completar la línea base y V2 antes de activar este código. La copia independiente de este proyecto ya fue migrada.
 
 ## Procedimiento propuesto para la instalación existente
 
-Estas instrucciones son para revisión; **no se han ejecutado sobre la base operativa**.
+Este procedimiento se ejecutó una vez sobre la copia independiente después de la autorización. En bases que ya tienen historial Flyway no se repite baseline.
 
 1. Acordar una ventana breve sin escrituras. Detener el backend y evitar el uso de pestañas antiguas.
 2. Crear un respaldo actualizado completo, incluidos los BLOB de PDFs, y comprobar su restauración.
@@ -99,8 +99,24 @@ No activar baselineOnMigrate=true, no ejecutar clean y no modificar el contenido
 - Angular compila. Chrome con API simulada verifica el conflicto de cliente y cotización, consulta de datos actuales, conservación del formulario, rechazo de reintento antiguo y reapertura con versión vigente.
 - JAR empaquetado iniciado sobre la base de ensayo: Flyway e Hibernate validan; CSRF devuelve 200 y la API privada sin sesión devuelve 401. El proceso temporal se detuvo después de la comprobación.
 
-La copia operativa sigue en b0d9829, sin columnas version ni historial Flyway. La preparación de esta rama no es una autorización implícita para ejecutar DDL sobre esa base.
+Al cerrar los ensayos, la copia operativa permanecía en b0d9829. La activación posterior se realizó únicamente después de la autorización expresa y se registra a continuación.
 
+## Activación operativa autorizada
+
+La activación se completó el 21 de noviembre de 2026:
+
+- Respaldo completo actualizado restaurado en una base separada; CHECKSUM coincidente en las 20 tablas, incluidos los PDFs. También se conservó un JAR del código anterior b0d9829 fuera del repositorio.
+- Esquema contrastado con el clon ensayado antes de registrar la línea base.
+- Flyway registró V1 como BASELINE y aplicó V2. No ejecutó el SQL de creación V1 sobre las tablas existentes.
+- Todas las columnas originales de las 20 tablas se compararon por hashes después de la migración y conservaron exactamente sus datos. Las versiones técnicas comenzaron en 0.
+- El código probado 198d4ef se incorporó por avance directo a codex/auditoria-correcciones. No se hizo push.
+- Backend reconstruido y arrancado sobre la base independiente: Flyway validó el historial e Hibernate validó el esquema.
+- Backend, interfaz y proxy API respondieron 200; la API privada sin sesión respondió 401. Se comprobó que el frontend sirve el nuevo código de conflictos.
+- Después del arranque se verificó de nuevo la integridad de las 18 tablas comerciales e históricas, incluidos PDFs y correlativo. Las dos tablas de sesión se excluyen de esta segunda comparación porque su actividad normal puede actualizarse o caducar.
+
+Los respaldos y logs están en el perfil local del usuario, fuera del repositorio. No se añadieron registros comerciales de prueba a la base operativa.
+
+Al usar el sistema después de la actualización, recargar la pestaña con Ctrl+F5 para abrir formularios compatibles con el nuevo contrato de versión.
 ## Riesgos y reversión
 
 MySQL hace commit implícito de ALTER TABLE. Si una sentencia falla, la anterior puede haber quedado aplicada: no se promete una reversión transaccional del conjunto.

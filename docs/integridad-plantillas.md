@@ -1,6 +1,6 @@
 # Integridad de las asociaciones de plantillas
 
-Estado: preparado en la rama `codex/integridad-plantillas`; pendiente de activar en la instalación operativa. La base operativa continúa en V2. El ensayo se realizó el 21 de noviembre de 2026.
+Estado: activado en la copia independiente con autorización expresa del usuario el 21 de noviembre de 2026. La base operativa está en V3. El código probado e779225 se incorporó a codex/auditoria-correcciones.
 
 ## Propósito y comportamiento
 
@@ -70,4 +70,18 @@ MySQL hace commit implícito de estos ALTER TABLE; las dos sentencias no forman 
 
 La recuperación debe planificarse con el respaldo reciente, el artefacto anterior y el estado real de Flyway. Volver al JAR anterior no deshace la migración. Si se requiere revertir el esquema, usar un procedimiento revisado para retirar específicamente estas dos FK e índices y reconciliar el historial, o restaurar en una base separada antes de cambiar la conexión. No borrar registros para forzar la actualización.
 
-Este paquete no activa cambios en la base operativa y no modifica el frontend.
+La activación descrita a continuación aplicó este paquete a la base operativa. El frontend no requirió modificaciones.
+
+## Activación operativa completada
+
+- Se detuvo solo el backend identificado de la instalación independiente.
+- Se creó un respaldo actualizado y se restauró en una base separada. Las exportaciones de las 20 tablas preexistentes coincidieron por SHA-256; se conservó además el JAR anterior para recuperación.
+- Flyway aplicó únicamente V3 y validó el historial. No se repitió baseline ni se modificaron V1/V2.
+- Se confirmaron las dos claves foráneas con UPDATE/DELETE RESTRICT y sus dos índices.
+- Las 20 tablas conservaron exactamente sus filas antes del reinicio, incluidos PDF y correlativo.
+- Se instaló el mismo JAR que pasó Maven verify en el ensayo, comprobando su SHA-256, y se reinició el backend. Flyway e Hibernate validaron al arrancar.
+- Interfaz, backend CSRF y proxy API respondieron 200; la API privada sin sesión respondió 401.
+- Después del arranque se compararon de nuevo las 18 tablas comerciales e históricas con el respaldo: datos idénticos. Solo se excluyeron las dos tablas de sesión de esta segunda comparación por su actividad normal.
+- No se añadieron datos comerciales de prueba ni se hizo push.
+
+El respaldo, el JAR anterior y las evidencias se conservan en el perfil local del usuario, fuera del repositorio.

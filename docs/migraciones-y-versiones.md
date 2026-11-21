@@ -47,7 +47,7 @@ ALTER TABLE cotizaciones ADD COLUMN version BIGINT NOT NULL DEFAULT 0;
 
 Los registros existentes comienzan con versión 0. No se recalculan importes ni se modifican códigos, textos o PDFs.
 
-Flyway añade además su tabla flyway_schema_history para registrar línea base y migraciones con su checksum. No se agregan todavía las FK pendientes de asociaciones de plantillas: requieren su propia migración posterior.
+Flyway añade además su tabla flyway_schema_history para registrar línea base y migraciones con su checksum. Las FK de asociaciones de plantillas se incorporaron posteriormente mediante V3; consulta [integridad de plantillas](integridad-plantillas.md).
 
 ## Configuración
 

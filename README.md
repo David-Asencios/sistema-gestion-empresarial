@@ -78,7 +78,7 @@ La comprobación opcional sobre MySQL utiliza credenciales SELECT independientes
 
 Las validaciones de textos, asociaciones de plantillas, conceptos inactivos y RUC se describen en [el segundo paquete de auditoría](docs/correcciones-auditoria-paquete-2.md).
 
-La protección adicional de asociaciones mediante claves foráneas está preparada para revisión en [integridad de plantillas](docs/integridad-plantillas.md). Su activación en la base operativa sigue pendiente.
+La protección adicional de asociaciones mediante claves foráneas está activa en la copia independiente. El ensayo, la preservación de datos y la activación se documentan en [integridad de plantillas](docs/integridad-plantillas.md).
 
 ```powershell
 Set-Location frontend

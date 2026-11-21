@@ -10,13 +10,19 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.ErrorResponse;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.UUID;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
+
+    private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)
     public ResponseEntity<Map<String, String>> manejarParametroInvalido(MethodArgumentTypeMismatchException ex) {
@@ -66,16 +72,35 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(Exception.class)
     public ResponseEntity<Map<String, String>> manejarErrorInesperado(Exception excepcion) {
+        // Spring MVC ya conoce el estado y las cabeceras de sus errores de entrada.
+        // Conservarlos evita convertir una solicitud incompleta en un error interno.
+        if (excepcion instanceof ErrorResponse error && error.getStatusCode().is4xxClientError()) {
+            return ResponseEntity.status(error.getStatusCode()).headers(error.getHeaders())
+                    .body(Map.of("mensaje", mensajeDeEntrada(error.getStatusCode().value())));
+        }
 
-        excepcion.printStackTrace();
+        String errorId = UUID.randomUUID().toString();
+        // No registrar el mensaje o la causa completa: pueden contener datos de la solicitud o SQL.
+        Object origen = excepcion.getStackTrace().length == 0
+                ? excepcion.getClass().getName() : excepcion.getStackTrace()[0];
+        log.error("Error interno id={} tipo={} origen={} causa={}", errorId,
+                excepcion.getClass().getName(), origen,
+                excepcion.getCause() == null ? "ninguna" : excepcion.getCause().getClass().getName());
+        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                .header("X-Error-Id", errorId)
+                .body(Map.of("mensaje", "Ocurrió un error interno en el servidor", "errorId", errorId));
+    }
 
-        Map<String, String> respuesta = Map.of(
-                "mensaje", "Ocurrió un error interno en el servidor"
-        );
-
-        return ResponseEntity
-                .status(HttpStatus.INTERNAL_SERVER_ERROR)
-                .body(respuesta);
+    private static String mensajeDeEntrada(int estado) {
+        return switch (estado) {
+            case 400 -> "La solicitud está incompleta o contiene datos no válidos";
+            case 404 -> "No se encontró el recurso solicitado";
+            case 405 -> "El método HTTP no está permitido para esta ruta";
+            case 406 -> "El formato de respuesta solicitado no está disponible";
+            case 413 -> "El archivo o la solicitud supera el tamaño permitido";
+            case 415 -> "El tipo de contenido de la solicitud no está permitido";
+            default -> "No se pudo procesar la solicitud";
+        };
     }
 
 

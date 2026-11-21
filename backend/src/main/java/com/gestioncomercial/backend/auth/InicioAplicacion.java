@@ -5,8 +5,10 @@ import org.springframework.boot.ApplicationRunner;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
+import org.springframework.context.annotation.Profile;
 
 @Component
+@Profile("!mysql-verify")
 @ConditionalOnProperty(name = "app.auth.enabled", havingValue = "true", matchIfMissing = true)
 class InicioAplicacion implements ApplicationRunner {
     private final CuentaService cuentas;

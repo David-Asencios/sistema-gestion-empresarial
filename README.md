@@ -72,6 +72,8 @@ Set-Location backend
 
 La suite habitual usa H2 y cubre los permisos, el cambio de contraseña, la revocación y el flujo HTTP hasta el PDF, además de las reglas comerciales existentes.
 
+La comprobación opcional sobre MySQL utiliza credenciales SELECT independientes y el perfil de prueba `mysql-verify`. Consulta [las correcciones de auditoría y la guía de verificación](docs/correcciones-auditoria-paquete-1.md) antes de habilitar `MYSQL_VERIFY=true`.
+
 ```powershell
 Set-Location frontend
 npm.cmd ci

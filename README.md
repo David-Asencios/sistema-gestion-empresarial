@@ -80,6 +80,8 @@ Las validaciones de textos, asociaciones de plantillas, conceptos inactivos y RU
 
 La protección adicional de asociaciones mediante claves foráneas está activa en la copia independiente. El ensayo, la preservación de datos y la activación se documentan en [integridad de plantillas](docs/integridad-plantillas.md).
 
+La reducción de consultas repetidas en disponibilidad, asignaciones y plantillas se describe en [consultas por lote](docs/consultas-por-lote.md), con mediciones y pruebas en H2 y MySQL.
+
 ```powershell
 Set-Location frontend
 npm.cmd ci

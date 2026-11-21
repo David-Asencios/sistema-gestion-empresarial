@@ -87,9 +87,15 @@ class AlquilerService {
     List<Item> items(Long id) {
         var cotizacion = cotizaciones.buscarPorIdConCliente(id).orElseThrow(() -> noEncontrado("cotización"));
         validarAceptada(cotizacion);
-        return detalles.listarPorCodigoCotizacion(cotizacion.getCodigo()).stream().filter(AlquilerService::esAlquiler)
+        var lineas = detalles.listarPorCodigoCotizacion(cotizacion.getCodigo()).stream()
+                .filter(AlquilerService::esAlquiler).toList();
+        if (lineas.isEmpty()) return List.of();
+        var cantidades = new HashMap<Long, Long>();
+        unidades.contarAsignadasPorCotizacion(id, CANCELADA)
+                .forEach(fila -> cantidades.put(fila.getDetalleId(), fila.getCantidad()));
+        return lineas.stream()
                 .map(d -> new Item(d.getId(), d.getDescripcion(), d.getCantidadEquipos(), d.getDiasAlquiler(),
-                        asignadas(d.getId()), cotizacion.getCodigo(), cotizacion.datosClienteDocumento().razonSocial()))
+                        cantidades.getOrDefault(d.getId(), 0L), cotizacion.getCodigo(), cotizacion.datosClienteDocumento().razonSocial()))
                 .toList();
     }
 
@@ -97,10 +103,12 @@ class AlquilerService {
     List<Equipo> disponibles(Long detalleId, LocalDateTime inicio, LocalDateTime fin, Long excepto) {
         validarIntervalo(inicio, fin);
         detalleAlquiler(detalleId);
-        var candidatos = equipos.findByAptoTrueOrderByCodigoAsc();
+        var candidatos = equipos.disponibles(ACTIVOS, inicio, fin, excepto);
+        if (candidatos.isEmpty()) return List.of();
+        var ids = candidatos.stream().map(EquipoAlquiler::getId).toList();
+        var alquilados = new HashSet<>(unidades.buscarEquiposPorEstado(ENTREGADA, ids));
         return candidatos.stream()
-                .filter(e -> unidades.cruces(e.id, ACTIVOS, inicio, fin, excepto) == 0)
-                .map(e -> equipo(e, estaAlquilado(e.id), null)).toList();
+                .map(e -> equipo(e, alquilados.contains(e.id), null)).toList();
     }
 
     @Transactional(isolation = Isolation.READ_COMMITTED)

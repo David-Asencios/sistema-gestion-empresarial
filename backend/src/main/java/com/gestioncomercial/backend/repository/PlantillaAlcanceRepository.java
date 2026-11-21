@@ -8,7 +8,12 @@ import org.springframework.data.repository.query.Param;
 import java.util.List;
 
 public interface PlantillaAlcanceRepository extends JpaRepository<PlantillaAlcance, Long> {
+    @Query("select distinct p from PlantillaAlcance p left join fetch p.servicios order by p.nombre, p.id")
     List<PlantillaAlcance> findAllByOrderByNombreAscIdAsc();
+
+    // Segunda colección por separado: evita multiplicar servicios x productos.
+    @Query("select distinct p from PlantillaAlcance p left join fetch p.productos")
+    List<PlantillaAlcance> cargarProductosDelListado();
 
     @Query("select count(p) from PlantillaAlcance p join p.servicios s where s = :id")
     long contarPorServicio(@Param("id") Long id);

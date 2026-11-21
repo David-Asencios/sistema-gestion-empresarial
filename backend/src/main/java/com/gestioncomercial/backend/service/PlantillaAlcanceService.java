@@ -23,7 +23,11 @@ public class PlantillaAlcanceService {
 
     @Transactional(readOnly = true)
     public List<Respuesta> listar() {
-        return plantillas.findAllByOrderByNombreAscIdAsc().stream().map(Respuesta::desde).toList();
+        var listado = plantillas.findAllByOrderByNombreAscIdAsc();
+        if (listado.isEmpty()) return List.of();
+        // Misma transacción/contexto: completa los productos de esas entidades.
+        plantillas.cargarProductosDelListado();
+        return listado.stream().map(Respuesta::desde).toList();
     }
 
     @Transactional

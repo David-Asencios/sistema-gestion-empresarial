@@ -50,5 +50,18 @@ interface UnidadAlquilerRepository extends JpaRepository<UnidadAlquiler, Long> {
     List<Long> buscarEquiposPorEstado(UnidadAlquiler.Estado estado, Collection<Long> equipoIds);
 
     long countByDetalleIdAndEstadoNot(Long detalleId, UnidadAlquiler.Estado estado);
+    interface Asignaciones {
+        Long getDetalleId();
+        long getCantidad();
+    }
+
+    @Query("""
+            select a.detalle.id as detalleId, count(a) as cantidad
+            from UnidadAlquiler a
+            where a.detalle.cotizacion.id = :cotizacionId and a.estado <> :excluido
+            group by a.detalle.id
+            """)
+    List<Asignaciones> contarAsignadasPorCotizacion(Long cotizacionId, UnidadAlquiler.Estado excluido);
+
     boolean existsByEquipoIdAndEstado(Long equipoId, UnidadAlquiler.Estado estado);
 }

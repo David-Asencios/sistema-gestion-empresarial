@@ -82,6 +82,8 @@ La protección adicional de asociaciones mediante claves foráneas está activa 
 
 La reducción de consultas repetidas en disponibilidad, asignaciones y plantillas se describe en [consultas por lote](docs/consultas-por-lote.md), con mediciones y pruebas en H2 y MySQL.
 
+La revisión de avisos npm y OSV, las actualizaciones probadas y sus límites se detallan en [dependencias y seguridad](docs/dependencias-seguridad.md).
+
 ```powershell
 Set-Location frontend
 npm.cmd ci

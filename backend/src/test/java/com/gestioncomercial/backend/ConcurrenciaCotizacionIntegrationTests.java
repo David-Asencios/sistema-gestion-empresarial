@@ -46,7 +46,6 @@ class ConcurrenciaCotizacionIntegrationTests {
     }
 
     @Autowired ClienteRepository clientes;
-    @Autowired OportunidadComercialRepository oportunidades;
     @Autowired CotizacionRepository cotizaciones;
     @Autowired DetalleCotizacionRepository detalles;
     @Autowired ServicioRepository servicios;
@@ -56,7 +55,7 @@ class ConcurrenciaCotizacionIntegrationTests {
     @Autowired JdbcTemplate jdbc;
     @Autowired PlatformTransactionManager transactionManager;
 
-    private Long oportunidadId;
+    private Long clienteId;
     private Long servicioId;
     private Long cotizacionId;
 
@@ -64,7 +63,6 @@ class ConcurrenciaCotizacionIntegrationTests {
     void prepararBaseAislada() {
         detalles.deleteAll();
         cotizaciones.deleteAll();
-        oportunidades.deleteAll();
         clientes.deleteAll();
         servicios.deleteAll();
         productos.deleteAll();
@@ -73,11 +71,7 @@ class ConcurrenciaCotizacionIntegrationTests {
         cliente.setRazonSocial("Prueba concurrente");
         cliente.setNombreContacto("Contacto");
         cliente = clientes.save(cliente);
-        OportunidadComercial oportunidad = new OportunidadComercial();
-        oportunidad.setTitulo("Prueba concurrente");
-        oportunidad.setCanalOrigen(CanalOrigen.WHATSAPP);
-        oportunidad.setCliente(cliente);
-        oportunidadId = oportunidades.save(oportunidad).getId();
+        clienteId = cliente.getId();
         Servicio servicio = new Servicio();
         servicio.setNombre("Servicio de prueba");
         servicio.setPrecioReferencial(new BigDecimal("100.00"));
@@ -86,10 +80,10 @@ class ConcurrenciaCotizacionIntegrationTests {
     }
 
     private Cotizacion nuevaCotizacion() {
-        OportunidadComercial oportunidad = new OportunidadComercial();
-        oportunidad.setId(oportunidadId);
+        Cliente cliente = new Cliente();
+        cliente.setId(clienteId);
         Cotizacion cotizacion = new Cotizacion();
-        cotizacion.setOportunidad(oportunidad);
+        cotizacion.setCliente(cliente);
         return cotizacionService.guardarCotizacion(cotizacion);
     }
 

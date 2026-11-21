@@ -1,6 +1,7 @@
 package com.gestioncomercial.backend.controller;
 
 import com.gestioncomercial.backend.dto.ClienteMapper;
+import com.gestioncomercial.backend.dto.ClienteOpcionesDTO;
 import com.gestioncomercial.backend.dto.ClienteRequestDTO;
 import com.gestioncomercial.backend.dto.ClienteResponseDTO;
 import com.gestioncomercial.backend.dto.PaginaResponseDTO;
@@ -55,7 +56,7 @@ public class ClienteController {
     public ResponseEntity<ClienteResponseDTO> guardarCliente( @Valid @RequestBody ClienteRequestDTO cliente) {
 
         ClienteResponseDTO clienteGuardado = ClienteMapper.toResponse(
-                clienteService.guardarCliente(ClienteMapper.toEntity(cliente)));
+                clienteService.guardarCliente(ClienteMapper.toEntity(cliente), cliente.getOpciones()));
 
         return ResponseEntity.status(HttpStatus.CREATED).body(clienteGuardado);
     }
@@ -64,9 +65,14 @@ public class ClienteController {
     public ResponseEntity<ClienteResponseDTO> actualizarCliente( @PathVariable Long id, @Valid @RequestBody ClienteRequestDTO cliente) {
 
         ClienteResponseDTO actual = ClienteMapper.toResponse(
-                clienteService.actualizarCliente(id, ClienteMapper.toEntity(cliente)));
+                clienteService.actualizarCliente(id, ClienteMapper.toEntity(cliente), cliente.getOpciones()));
 
         return ResponseEntity.ok(actual);
+    }
+
+    @GetMapping("/{id}/opciones")
+    public ClienteOpcionesDTO opciones(@PathVariable Long id) {
+        return clienteService.consultarOpciones(id);
     }
 
     @DeleteMapping("/{id}")

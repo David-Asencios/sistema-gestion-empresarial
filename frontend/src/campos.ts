@@ -1,12 +1,10 @@
-export type Modulo = 'clientes' | 'oportunidades' | 'cotizaciones' | 'servicios' | 'productos' | 'usuarios';
+export type Modulo = 'clientes' | 'cotizaciones' | 'servicios' | 'productos' | 'usuarios' | 'plantillas-alcance';
 export type Campo = { key: string; label: string; type?: 'number' | 'email' | 'date' | 'select' | 'textarea' | 'checkbox' | 'password';
-  required?: boolean; options?: string[]; min?: number; step?: string; max?: number; fuente?: 'clientes' | 'oportunidades' };
+  required?: boolean; options?: string[]; min?: number; step?: string; max?: number; fuente?: 'clientes' };
 export const TITULOS: Record<Modulo, string> = {
-  clientes: 'Clientes', oportunidades: 'Oportunidades', cotizaciones: 'Cotizaciones',
-  servicios: 'Servicios', productos: 'Productos', usuarios: 'Usuarios'
+  clientes: 'Clientes', cotizaciones: 'Cotizaciones',
+  servicios: 'Servicios', productos: 'Productos', usuarios: 'Usuarios', 'plantillas-alcance': 'Plantillas de alcances'
 };
-export const ETAPAS = ['NUEVA', 'EN_NEGOCIACION', 'GANADA', 'PERDIDA'];
-export const CANALES = ['REFERIDO', 'LLAMADA', 'WHATSAPP', 'FACEBOOK_MARKETPLACE', 'PAGINA_WEB', 'OTRO'];
 export const ESTADOS = ['BORRADOR', 'ENVIADA', 'ACEPTADA', 'RECHAZADA', 'VENCIDA'];
 
 const catalogo: Campo[] = [
@@ -20,28 +18,25 @@ export const CAMPOS: Record<Modulo, Campo[]> = {
   clientes: [
     {key:'razonSocial',label:'Razón social',required:true,max:100},
     {key:'ruc',label:'RUC',max:11},
-    {key:'nombreContacto',label:'Contacto',required:true,max:100},
+    {key:'nombreContacto',label:'Contacto principal de la ficha',required:true,max:100},
     {key:'telefono',label:'Teléfono',max:9},
     {key:'correo',label:'Correo',type:'email',max:100},
-    {key:'direccion',label:'Dirección',max:250},
+    {key:'direccion',label:'Dirección principal de la ficha',max:250},
     {key:'activo',label:'Activo',type:'checkbox'}
   ],
-  oportunidades: [
-    {key:'titulo',label:'Título',required:true,max:150},
-    {key:'clienteId',label:'Cliente',type:'select',fuente:'clientes',required:true},
-    {key:'etapa',label:'Etapa',type:'select',options:ETAPAS,required:true},
-    {key:'canalOrigen',label:'Canal de origen',type:'select',options:CANALES,required:true},
-    {key:'descripcion',label:'Descripción',type:'textarea'},
-    {key:'observaciones',label:'Observaciones',type:'textarea'}
-  ],
   cotizaciones: [
-    {key:'oportunidadId',label:'Oportunidad',type:'select',fuente:'oportunidades',required:true},
+    {key:'clienteId',label:'Cliente',type:'select',fuente:'clientes',required:true},
+    {key:'asunto',label:'Asunto (opcional)',max:150},
     {key:'fechaEmision',label:'Fecha de emisión',type:'date'},
     {key:'vigenciaDias',label:'Vigencia (días)',type:'number',required:true,min:1,step:'1'},
     {key:'alcanceServicio',label:'Alcance y consideraciones',type:'textarea'}
   ],
-  servicios: catalogo,
+  servicios: [...catalogo, {key:'tipo',label:'Tipo de servicio',type:'select',options:['SERVICIO','ALQUILER'],required:true}],
   productos: catalogo,
+  'plantillas-alcance': [
+    {key:'nombre',label:'Nombre',required:true,max:150},
+    {key:'texto',label:'Alcances y consideraciones',type:'textarea',required:true,max:4000}
+  ],
   usuarios: [
     {key:'username',label:'Usuario',required:true,max:50},
     {key:'nombreCompleto',label:'Nombre completo',required:true,max:100},

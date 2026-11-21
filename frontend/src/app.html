@@ -1,10 +1,13 @@
+<ng-template #avisoCampo let-mensaje="mensaje">
+  @if (mensaje) { <small class="error-campo" role="alert">{{ mensaje }}</small> }
+</ng-template>
 @if (iniciando) {
   <div class="cargando" role="status">Cargando Gestión Comercial…</div>
 } @else if (!sesion.perfil()) {
   <main class="acceso">
     <section class="acceso-marca">
       <div class="marca"><img src="logo-incovec.png" alt=""><span>INCOVEC</span></div>
-      <div class="acceso-texto"><h1>Gestión<br>comercial</h1><p>Clientes, oportunidades y cotizaciones.</p></div>
+      <div class="acceso-texto"><h1>Gestión<br>comercial</h1><p>Clientes y cotizaciones.</p></div>
     </section>
     <section class="acceso-form">
       <form (ngSubmit)="ingresar()" #formLogin="ngForm">
@@ -12,82 +15,179 @@
         <p>Ingresa con tu cuenta de trabajo.</p>
         @if (sesion.aviso()) { <div class="aviso" role="status">{{ sesion.aviso() }}</div> }
         @if (error) { <div class="error" role="alert">{{ error }}</div> }
-        <label>Usuario<input name="username" autocomplete="username" [(ngModel)]="login.username" required maxlength="50"></label>
-        <label>Contraseña<input type="password" name="password" autocomplete="current-password" [(ngModel)]="login.password" required maxlength="128"></label>
+        <label>Usuario<input name="username" autocomplete="username" [(ngModel)]="login.username" required maxlength="50">
+          <ng-container [ngTemplateOutlet]="avisoCampo" [ngTemplateOutletContext]="{mensaje:mensajeCampo(formLogin.controls['username'], 'username')}"></ng-container>
+        </label>
+        <label>Contraseña<input type="password" name="password" autocomplete="current-password" [(ngModel)]="login.password" required maxlength="128">
+          <ng-container [ngTemplateOutlet]="avisoCampo" [ngTemplateOutletContext]="{mensaje:mensajeCampo(formLogin.controls['password'], 'password')}"></ng-container>
+        </label>
         <button mat-flat-button type="submit" [disabled]="ocupado || formLogin.invalid">{{ ocupado ? 'Ingresando…' : 'Ingresar' }}</button>
       </form>
     </section>
   </main>
 } @else {
   <div class="workspace">
-    <aside class="sidebar">
+    @if (menuAbierto) {
+      <div class="fondo-menu-movil" aria-hidden="true" (click)="cerrarMenu()"></div>
+    }
+    <aside class="sidebar" id="menu-secciones" [class.menu-abierto]="menuAbierto"
+      [cdkTrapFocus]="menuAbierto && !destinoMenuPendiente" [attr.inert]="destinoMenuPendiente ? '' : null" [attr.role]="menuAbierto ? 'dialog' : null"
+      [attr.aria-modal]="menuAbierto ? 'true' : null" [attr.aria-label]="menuAbierto ? 'Menú de navegación' : null">
       <div class="marca"><img src="logo-incovec.png" alt=""><span>INCOVEC</span></div>
+      <button mat-button type="button" class="cerrar-menu-movil" id="cerrar-menu-movil" (click)="cerrarMenu()">Cerrar menú</button>
       <nav aria-label="Secciones">
         @if (!sesion.perfil()?.requiereCambioClave) {
           <button [class.actual]="vista === 'inicio' && !cambioAbierto" (click)="navegar('inicio')" [disabled]="ocupado"><span>⌂</span> Resumen</button>
           @for (mod of modulos; track mod) {
-            @if (mod !== 'usuarios' || admin) {
+            @if (admin || (mod !== 'usuarios' && mod !== 'plantillas-alcance')) {
               <button [class.actual]="vista === mod && !cambioAbierto" (click)="navegar(mod)" [disabled]="ocupado"><span>{{ iconos[mod] }}</span> {{ titulos[mod] }}</button>
             }
           }
+          <button [class.actual]="vista === 'equipos-alquileres' && !cambioAbierto" (click)="navegar('equipos-alquileres')" [disabled]="ocupado"><span aria-hidden="true">▣</span> Equipos y alquileres</button>
         }
       </nav>
       <div class="cuenta">
         <strong>{{ sesion.perfil()?.nombreCompleto }}</strong>
         <small>{{ etiqueta(sesion.perfil()?.rol) }}</small>
-        <button (click)="cambioAbierto = true; cerrarEdicion()" [disabled]="ocupado">Cambiar contraseña</button>
+        <button (click)="abrirCambioClave()" [disabled]="ocupado">Cambiar contraseña</button>
         <button (click)="salir()" [disabled]="ocupado">Cerrar sesión</button>
       </div>
     </aside>
 
-    <main class="principal">
-      <header class="barra"><span>Gestión Comercial</span><span class="rol">{{ etiqueta(sesion.perfil()?.rol) }}</span></header>
+    <main class="principal" [attr.inert]="menuAbierto ? '' : null">
+      <header class="barra">
+        <button mat-stroked-button type="button" class="abrir-menu-movil" id="abrir-menu-movil"
+          aria-controls="menu-secciones" [attr.aria-expanded]="menuAbierto" (click)="abrirMenu()">
+          <span aria-hidden="true">☰</span> Menú
+        </button>
+        <span>Gestión Comercial</span><span class="rol">{{ etiqueta(sesion.perfil()?.rol) }}</span>
+      </header>
       <div class="contenido">
         @if (error) { <div class="error" role="alert">{{ error }}</div> }
         @if (mensaje) { <div class="aviso" role="status">{{ mensaje }}</div> }
 
         @if (cambioAbierto) {
           <div class="panel clave">
-            <h1>Cambiar contraseña</h1>
+            <h1 id="cambio-clave" tabindex="-1">Cambiar contraseña</h1>
             @if (sesion.perfil()?.requiereCambioClave) { <p>Reemplaza tu contraseña temporal para acceder a la aplicación.</p> }
             <form #formClave="ngForm" (ngSubmit)="cambiarClave()">
               <label>Contraseña actual<input type="password" name="actual" autocomplete="current-password" [(ngModel)]="cambio.passwordActual" required maxlength="128"></label>
-              <label>Nueva contraseña<input type="password" name="nueva" autocomplete="new-password" [(ngModel)]="cambio.passwordNueva" required minlength="12" maxlength="128"><small>Entre 12 y 128 caracteres.</small></label>
-              <label>Confirma la nueva contraseña<input type="password" name="confirma" autocomplete="new-password" [(ngModel)]="cambio.confirmacion" required></label>
-              <div class="acciones"><button mat-flat-button type="submit" [disabled]="ocupado || formClave.invalid">Guardar contraseña</button>
-              @if (!sesion.perfil()?.requiereCambioClave) { <button mat-button type="button" (click)="cambioAbierto = false">Cancelar</button> }</div>
+              <label>Nueva contraseña<input type="password" name="nueva" autocomplete="new-password" [(ngModel)]="cambio.passwordNueva" required minlength="12" maxlength="128"><small>Entre 12 y 128 caracteres.</small>
+                <ng-container [ngTemplateOutlet]="avisoCampo" [ngTemplateOutletContext]="{mensaje:mensajeCampo(formClave.controls['nueva'])}"></ng-container>
+              </label>
+              <label>Confirma la nueva contraseña<input type="password" name="confirma" autocomplete="new-password" [(ngModel)]="cambio.confirmacion" required>
+                <ng-container [ngTemplateOutlet]="avisoCampo" [ngTemplateOutletContext]="{mensaje:formClave.controls['confirma']?.touched && cambio.confirmacion && cambio.passwordNueva !== cambio.confirmacion ? 'Las contraseñas nuevas no coinciden.' : ''}"></ng-container>
+              </label>
+              <div class="acciones"><button mat-flat-button type="submit" [disabled]="ocupado || formClave.invalid || cambio.passwordNueva !== cambio.confirmacion">Guardar contraseña</button>
+              @if (!sesion.perfil()?.requiereCambioClave) { <button mat-button type="button" (click)="cancelarCambioClave()">Cancelar</button> }</div>
             </form>
             <button mat-button type="button" (click)="salir(true)" [disabled]="ocupado">Cerrar sesión en todos los dispositivos</button>
           </div>
         } @else if (vista === 'inicio') {
-          <div class="encabezado"><div><h1>Resumen comercial</h1><p>Consulta los registros y continúa con tus cotizaciones.</p></div>
-            <button mat-flat-button (click)="navegar('cotizaciones')" [disabled]="ocupado">Ver cotizaciones</button></div>
+          <div class="encabezado"><div><h1 id="titulo-resumen" tabindex="-1">Resumen comercial</h1><p>Consulta los registros y continúa con tus cotizaciones.</p></div>
+            <button mat-flat-button (click)="editar(undefined, 'cotizaciones')" [disabled]="ocupado">Nueva cotización</button></div>
           <div class="estadisticas">
             <button (click)="navegar('cotizaciones')" [disabled]="ocupado"><span>Cotizaciones</span><strong>{{ resumen.cotizaciones }}</strong><span>Ver listado ↗</span></button>
             <button (click)="navegar('clientes')" [disabled]="ocupado"><span>Clientes</span><strong>{{ resumen.clientes }}</strong><span>Ver listado ↗</span></button>
-            <button (click)="navegar('oportunidades')" [disabled]="ocupado"><span>Oportunidades</span><strong>{{ resumen.oportunidades }}</strong><span>Ver listado ↗</span></button>
           </div>
           <section class="panel">
             <h2>Cotizaciones recientes</h2>
             @if (recientes.length) {
-              <div class="tabla"><table><thead><tr><th>Código</th><th>Cliente</th><th>Estado</th><th class="derecha">Total</th><th></th></tr></thead>
+              <div class="tabla"><table><thead><tr><th>Código</th><th>Cliente</th><th>Estado</th><th class="monto">Total</th><th></th></tr></thead>
               <tbody>@for (fila of recientes; track fila['id']) {
-                <tr><td><strong>{{ fila['codigo'] }}</strong></td><td>{{ fila['oportunidad']?.cliente?.razonSocial }}</td><td><span class="estado" [attr.data-estado]="fila['estado']">{{ etiqueta(fila['estado']) }}</span></td>
-                <td class="derecha">{{ fila['total'] | currency:'PEN':'S/ ' }}</td><td><button mat-button (click)="abrirCotizacion(fila)" [disabled]="ocupado">Abrir</button></td></tr>
+                <tr><td><strong>{{ fila['codigo'] }}</strong></td><td>{{ fila['cliente']?.razonSocial }}</td><td><span class="estado" [attr.data-estado]="fila['estado']">{{ etiqueta(fila['estado']) }}</span></td>
+                <td class="monto">{{ fila['total'] | currency:'PEN':'S/ ' }}</td><td><button mat-button (click)="abrirCotizacion(fila)" [disabled]="ocupado">Abrir</button></td></tr>
               }</tbody></table></div>
-            } @else { <div class="vacio">Todavía no hay cotizaciones. Registra un cliente y una oportunidad para comenzar.</div> }
+            } @else { <div class="vacio">Todavía no hay cotizaciones. Registra un cliente para comenzar.</div> }
           </section>
+        } @else if (vista === 'equipos-alquileres') {
+          <app-equipos-alquileres [cotizacionId]="alquilerCotizacionId" [admin]="admin" (abrirCotizacion)="abrirCotizacion({id:$event})"></app-equipos-alquileres>
         } @else {
-          <div class="encabezado"><div><h1>{{ titulos[modulo] }}</h1><p>{{ total }} {{ total === 1 ? 'registro' : 'registros' }}</p></div>
-            @if (editable) { <button mat-flat-button (click)="editar()" [disabled]="ocupado">+ Nuevo registro</button> }</div>
+          @if (enCotizacion) {
+            <button mat-button type="button" class="volver-listado" (click)="volverAlListado()" [disabled]="ocupado">{{ pestanaCotizaciones === 'seguimiento' ? '← Volver a seguimiento' : '← Volver a cotizaciones' }}</button>
+          } @else {
+          <div class="encabezado"><div><h1 id="titulo-listado" tabindex="-1">{{ titulos[modulo] }}</h1>
+            @if (modulo !== 'cotizaciones' || pestanaCotizaciones === 'todas') { <p>{{ total }} {{ total === 1 ? 'registro' : 'registros' }}</p> }</div>
+            @if (editable && (modulo !== 'cotizaciones' || pestanaCotizaciones === 'todas')) { <button mat-flat-button (click)="editar()" [disabled]="ocupado">{{ modulo === 'cotizaciones' ? 'Nueva cotización' : modulo === 'plantillas-alcance' ? 'Nueva plantilla' : 'Nuevo registro' }}</button> }</div>
+          @if (modulo === 'cotizaciones') {
+            <nav aria-label="Vistas de cotizaciones" class="acciones vistas-cotizacion">
+              <button mat-stroked-button type="button" [attr.aria-pressed]="pestanaCotizaciones === 'todas'"
+                (click)="cambiarPestanaCotizaciones('todas')" [disabled]="ocupado">Todas</button>
+              <button mat-stroked-button type="button" [attr.aria-pressed]="pestanaCotizaciones === 'seguimiento'"
+                (click)="cambiarPestanaCotizaciones('seguimiento')" [disabled]="ocupado">Seguimiento</button>
+            </nav>
+          }
+          @if (modulo === 'cotizaciones' && pestanaCotizaciones === 'seguimiento') {
+            <section class="panel" aria-label="Seguimientos pendientes">
+              @if (bandejaSeguimiento.pendientes.length) {
+                <ng-template #codigoSeguimiento let-fila>
+                  <button mat-button type="button" (click)="abrirCotizacion({id: fila.cotizacionId})"
+                    [attr.aria-label]="'Abrir cotización ' + fila.codigo" [disabled]="ocupado">{{ fila.codigo }}</button>
+                </ng-template>
+                <ng-template #fechaSeguimiento let-fila>
+                  @let urgencia = urgenciaSeguimiento(fila.gestion.fecha);
+                  <span class="fecha-seguimiento">{{ fila.gestion.fecha | date:'dd/MM/yyyy' }}</span>
+                  <span class="estado urgencia-seguimiento" [attr.data-urgencia]="urgencia">{{ urgencia }}</span>
+                </ng-template>
+                <ng-template #registrarSeguimiento let-fila>
+                  <button mat-stroked-button type="button" (click)="abrirCotizacion({id: fila.cotizacionId}, true)"
+                    [attr.aria-label]="'Registrar gestión de ' + fila.codigo" [disabled]="ocupado">Registrar gestión</button>
+                </ng-template>
+                <div class="tabla tabla-seguimiento">
+                  <table aria-label="Cotizaciones en seguimiento">
+                    <thead><tr>
+                      <th scope="col">Cotización</th><th scope="col">Cliente</th><th scope="col">Próxima acción</th>
+                      <th scope="col">Fecha</th><th scope="col">Responsable</th><th scope="col" class="derecha">Acción</th>
+                    </tr></thead>
+                    <tbody>
+                      @for (fila of bandejaSeguimiento.pendientes; track fila.cotizacionId) {
+                        <tr>
+                          <td><ng-container [ngTemplateOutlet]="codigoSeguimiento" [ngTemplateOutletContext]="{$implicit: fila}"></ng-container></td>
+                          <td class="cliente-seguimiento">{{ fila.cliente }}</td>
+                          <td class="proxima-accion">{{ fila.gestion.accion }}</td>
+                          <td><ng-container [ngTemplateOutlet]="fechaSeguimiento" [ngTemplateOutletContext]="{$implicit: fila}"></ng-container></td>
+                          <td>{{ fila.gestion.responsable }}</td>
+                          <td class="accion-seguimiento"><ng-container [ngTemplateOutlet]="registrarSeguimiento" [ngTemplateOutletContext]="{$implicit: fila}"></ng-container></td>
+                        </tr>
+                      }
+                    </tbody>
+                  </table>
+                </div>
+                <ul class="seguimiento-movil">
+                  @for (fila of bandejaSeguimiento.pendientes; track fila.cotizacionId) {
+                    <li class="tarjeta-seguimiento">
+                      <ng-container [ngTemplateOutlet]="codigoSeguimiento" [ngTemplateOutletContext]="{$implicit: fila}"></ng-container>
+                      <strong>{{ fila.cliente }}</strong>
+                      <dl>
+                        <div class="proxima-accion"><dt>Próxima acción</dt><dd>{{ fila.gestion.accion }}</dd></div>
+                        <div><dt>Fecha</dt><dd><ng-container [ngTemplateOutlet]="fechaSeguimiento" [ngTemplateOutletContext]="{$implicit: fila}"></ng-container></dd></div>
+                        <div><dt>Responsable</dt><dd>{{ fila.gestion.responsable }}</dd></div>
+                      </dl>
+                      <div class="acciones">
+                        <ng-container [ngTemplateOutlet]="registrarSeguimiento" [ngTemplateOutletContext]="{$implicit: fila}"></ng-container>
+                      </div>
+                    </li>
+                  }
+                </ul>
+              } @else {
+                <div class="vacio">Abre una cotización enviada y pulsa Agregar a seguimiento para empezar.</div>
+              }
+            </section>
+          } @else {
           <section class="panel">
             <form class="filtros" (ngSubmit)="buscar()">
               <label>{{ modulo === 'cotizaciones' ? 'Código' : 'Buscar' }}<input name="buscar" [(ngModel)]="consulta" maxlength="100" placeholder="Escribe para filtrar"></label>
-              @if (modulo !== 'usuarios') {
-                <label>{{ modulo === 'oportunidades' ? 'Etapa' : 'Estado' }}
+              @if (modulo === 'cotizaciones') {
+                <label class="filtro-cliente">Cliente
+                  <input type="search" name="filtroCliente" [(ngModel)]="filtroCliente"
+                    placeholder="Razón social o RUC" maxlength="200">
+                </label>
+              }
+              @if (modulo !== 'usuarios' && modulo !== 'plantillas-alcance') {
+                <label>Estado
                   <select name="filtro" [(ngModel)]="filtro"><option value="">Todos</option>
-                    @if (modulo === 'cotizaciones' || modulo === 'oportunidades') {
-                      @for (opcion of (modulo === 'cotizaciones' ? estados : etapas); track opcion) { <option [value]="opcion">{{ etiqueta(opcion) }}</option> }
+                    @if (modulo === 'cotizaciones') {
+                      @for (opcion of estados; track opcion) { <option [value]="opcion">{{ etiqueta(opcion) }}</option> }
                     } @else { <option value="true">Activos</option><option value="false">Inactivos</option> }
                   </select>
                 </label>
@@ -99,34 +199,45 @@
                   @switch (modulo) {
                     @case ('cotizaciones') { <option value="fechaEmision">Emisión</option><option value="total">Total</option><option value="codigo">Código</option> }
                     @case ('clientes') { <option value="razonSocial">Razón social</option> }
-                    @case ('oportunidades') { <option value="titulo">Título</option> }
                     @default { <option value="nombre">Nombre</option><option value="precioReferencial">Precio</option> }
                   }
                 </select></label>
                 <label>Dirección<select name="direccion" [(ngModel)]="direccion"><option value="desc">Descendente</option><option value="asc">Ascendente</option></select></label>
               }
-              <button mat-stroked-button type="submit" [disabled]="ocupado">Buscar</button>
+              <div class="acciones">
+                <button mat-stroked-button type="submit" [disabled]="ocupado">Buscar</button>
+                @if (modulo === 'cotizaciones') {
+                  <button mat-button type="button" (click)="limpiarFiltrosCotizaciones()" [disabled]="ocupado">Limpiar filtros</button>
+                }
+              </div>
             </form>
 
             @if (datos.length) {
               <div class="tabla"><table><thead><tr>
-                <th>{{ modulo === 'cotizaciones' ? 'Código' : 'Nombre' }}</th><th>Información</th><th>Estado</th><th class="derecha">Acciones</th>
+                <th>{{ modulo === 'cotizaciones' ? 'Código' : 'Nombre' }}</th><th>Información</th>@if (modulo !== 'plantillas-alcance') { <th>Estado</th> }<th class="derecha">Acciones</th>
               </tr></thead><tbody>
                 @for (fila of datos; track fila['id']) {
                   <tr>
                     <td><strong>{{ nombre(fila) }}</strong></td>
                     <td>@switch (modulo) {
                       @case ('clientes') { {{ fila['ruc'] || 'Sin RUC' }} · {{ fila['nombreContacto'] }} }
-                      @case ('oportunidades') { {{ fila['cliente']?.razonSocial }} · {{ etiqueta(fila['canalOrigen']) }} }
-                      @case ('cotizaciones') { {{ fila['oportunidad']?.cliente?.razonSocial }} · {{ fila['total'] | currency:'PEN':'S/ ' }} }
+                      @case ('cotizaciones') { {{ fila['cliente']?.razonSocial }} @if (fila['asunto']) { · {{ fila['asunto'] }} } · <span class="moneda">{{ fila['total'] | currency:'PEN':'S/ ' }}</span> }
                       @case ('usuarios') { {{ fila['username'] }} · {{ etiqueta(fila['rol']) }} }
-                      @default { {{ fila['precioReferencial'] | currency:'PEN':'S/ ' }} }
+                      @case ('plantillas-alcance') { {{ fila['servicios'].length + fila['productos'].length }} ítems asociados }
+                      @case ('servicios') {
+                        {{ fila['tipo'] === 'ALQUILER' ? 'Alquiler' : 'Servicio' }} · <span class="moneda">{{ fila['precioReferencial'] | currency:'PEN':'S/ ' }}</span>
+                      }
+                      @default { <span class="moneda">{{ fila['precioReferencial'] | currency:'PEN':'S/ ' }}</span> }
                     }</td>
-                    <td><span class="estado" [attr.data-estado]="fila['estado'] || fila['etapa'] || (fila['activo'] ? 'ACTIVO' : 'INACTIVO')">{{ fila['estado'] || fila['etapa'] ? etiqueta(fila['estado'] || fila['etapa']) : (fila['activo'] ? 'Activo' : 'Inactivo') }}</span></td>
+                    @if (modulo !== 'plantillas-alcance') {
+                      <td><span class="estado" [attr.data-estado]="fila['estado'] || (fila['activo'] ? 'ACTIVO' : 'INACTIVO')">{{ fila['estado'] ? etiqueta(fila['estado']) : (fila['activo'] ? 'Activo' : 'Inactivo') }}</span></td>
+                    }
                     <td><div class="acciones derecha">
                       @if (modulo === 'cotizaciones') {
                         <button mat-button (click)="abrirCotizacion(fila)" [disabled]="ocupado">Abrir</button>
-                        <button mat-button (click)="descargar(fila)" [disabled]="ocupado">PDF</button>
+                        @if (!fila['pdfAdjunto'] || fila['nombrePdf']) {
+                          <a mat-button [href]="rutaPdf(fila['codigo']) + '?vistaPrevia=true'" target="_blank" rel="noopener">Vista previa PDF</a>
+                        }
                       }
                       @if (editable && (modulo !== 'cotizaciones' || fila['estado'] === 'BORRADOR')) {
                         <button mat-button (click)="editar(fila)" [disabled]="ocupado">Editar</button>
@@ -151,35 +262,199 @@
               </div>
             }
           </section>
+          }
+          }
 
           @if (formulario; as f) {
             <section class="panel editor" id="editor">
-              <div class="encabezado"><h2>{{ editando ? 'Editar registro' : 'Nuevo registro' }}</h2><button mat-button (click)="formulario = null">Cerrar</button></div>
+              <div class="encabezado"><h2 id="titulo-formulario" tabindex="-1">{{ modulo === 'cotizaciones' ? (editando ? 'Editar cotización' : 'Nueva cotización') : modulo === 'plantillas-alcance' ? (editando ? 'Editar plantilla' : 'Nueva plantilla') : (editando ? 'Editar registro' : 'Nuevo registro') }}</h2><div class="acciones">
+                @if (modulo === 'cotizaciones') {
+                  <button mat-stroked-button type="button" (click)="alternarPdfAdjunto()" [disabled]="ocupado">
+                    {{ f['pdfAdjunto'] ? 'Crear en sistema' : 'Adjuntar PDF' }}
+                  </button>
+                }
+                <button mat-button (click)="cancelarFormulario()" [disabled]="ocupado">Cerrar</button></div></div>
               <form #formRegistro="ngForm" (ngSubmit)="guardar()">
                 <div class="campos">
+                  @if (modulo === 'cotizaciones' && f['pdfAdjunto']) {
+                    <label class="ancho">PDF
+                      <input name="archivoPdf" type="file" accept=".pdf,application/pdf" (change)="seleccionarArchivoPdf($event)" [disabled]="ocupado">
+                      <small>Hasta 15 MB. Puedes guardar el borrador y adjuntarlo antes de emitir.</small>
+                      @if (archivoPdf) { <span>{{ archivoPdf.name }}</span> }
+                      @else if (f['nombrePdf']) { <span>{{ f['nombrePdf'] }}</span> }
+                    </label>
+                    <label>Referencia (opcional)<input name="referenciaPdf" [(ngModel)]="f['referenciaPdf']" maxlength="100"></label>
+                    <label>Subtotal (S/)<input name="subtotalPdf" type="number" [(ngModel)]="f['subtotal']" (ngModelChange)="actualizarResumenPdf(true)" required min="0" max="9999999999.99" step="0.01"></label>
+                    <label>IGV (S/)<input name="igvPdf" type="number" [(ngModel)]="f['igv']" (ngModelChange)="actualizarResumenPdf(false)" required min="0" max="9999999999.99" step="0.01"></label>
+                    <label>Total (S/)<input name="totalPdf" type="number" [ngModel]="f['total']" readonly></label>
+                  }
                   @for (campo of campos; track campo.key) {
-                    <label [class.ancho]="campo.type === 'textarea'" [class.check]="campo.type === 'checkbox'">
+                    @if (campo.key === 'alcanceServicio') {
+                      <div class="ancho selector-alcances">
+                        <button mat-stroked-button type="button" (click)="mostrarPlantillas = !mostrarPlantillas"
+                          [attr.aria-expanded]="mostrarPlantillas" aria-controls="selector-alcances">Insertar alcances</button>
+                        <div id="selector-alcances" [hidden]="!mostrarPlantillas">
+                          @if (!plantillasAlcance.length) {
+                            <p>Todavía no hay plantillas guardadas.</p>
+                          } @else {
+                            @if (sugerenciasAlcance.length) {
+                              <p><strong>Sugeridas para estos ítems</strong></p>
+                              <div class="acciones">
+                                @for (plantilla of sugerenciasAlcance; track plantilla.id) {
+                                  <button mat-stroked-button type="button" [disabled]="yaInsertada(plantilla)" (click)="insertarPlantilla(plantilla.id)">
+                                    {{ plantilla.nombre }} @if (yaInsertada(plantilla)) { · Insertada }
+                                  </button>
+                                }
+                              </div>
+                            }
+                            <app-selector-buscable etiqueta="Plantilla" nombre="plantillaAlcance" placeholder="Escribe el nombre de la plantilla"
+                              [opciones]="opcionesPlantilla" [seleccionado]="plantillaSeleccionada" [deshabilitado]="ocupado"
+                              (elegirId)="plantillaSeleccionada = $event"></app-selector-buscable>
+                            <button mat-button type="button" [disabled]="plantillaSeleccionada === null"
+                              (click)="insertarPlantilla(plantillaSeleccionada); plantillaSeleccionada = null">Insertar plantilla</button>
+                          }
+                        </div>
+                      </div>
+                    }
+                    @if (campo.fuente === 'clientes') {
+                      <div>
+                        <div class="selector-con-alta">
+                          <app-selector-buscable etiqueta="Cliente" nombre="clienteId" placeholder="Razón social o RUC"
+                            [opciones]="clientesParaSeleccion" [seleccionado]="f['clienteId']" [deshabilitado]="ocupado" [obligatorio]="true"
+                            (elegirId)="cambiarClienteCotizacion($event)" (edicion)="escribiendoCliente = $event"></app-selector-buscable>
+                          <button class="boton-alta-concepto" type="button" title="Nuevo cliente" aria-label="Nuevo cliente"
+                            [disabled]="ocupado" (click)="crearClienteDesdeCotizacion()"><span aria-hidden="true">+</span></button>
+                        </div>
+                        <ng-container [ngTemplateOutlet]="avisoCampo" [ngTemplateOutletContext]="{mensaje: erroresCampo['clienteId']}"></ng-container>
+                      </div>
+                    } @else if (campo.key === 'alcanceServicio' || (modulo === 'plantillas-alcance' && campo.key === 'texto')) {
+                      <div class="ancho">
+                        <label>{{ campo.label }}</label>
+                        <app-editor-texto [etiqueta]="campo.label" [name]="campo.key" [(ngModel)]="f[campo.key]"
+                          [required]="!!campo.required" [limite]="campo.max ?? 50000" [disabled]="ocupado"
+                          (ngModelChange)="corregirCampo(campo.key)"></app-editor-texto>
+                        <ng-container [ngTemplateOutlet]="avisoCampo"
+                          [ngTemplateOutletContext]="{mensaje: mensajeCampo(formRegistro.controls[campo.key], campo.key)}"></ng-container>
+                      </div>
+                    } @else {
+                    <label [class.ancho]="campo.type === 'textarea'" [class.check]="campo.type === 'checkbox'" (input)="corregirCampo(campo.key)" (change)="corregirCampo(campo.key)">
                       {{ campo.label }}
                       @switch (campo.type) {
                         @case ('select') {
                           <select [name]="campo.key" [(ngModel)]="f[campo.key]" [required]="!!campo.required">
                             <option [ngValue]="null">Selecciona</option>
-                            @if (campo.fuente) {
-                              @for (opcion of (referencias[campo.fuente] || []); track opcion['id']) { <option [ngValue]="opcion['id']">{{ nombre(opcion) }}</option> }
-                            } @else {
-                              @for (opcion of (campo.options || []); track opcion) { <option [ngValue]="opcion">{{ etiqueta(opcion) }}</option> }
-                            }
+                            @for (opcion of (campo.options || []); track opcion) { <option [ngValue]="opcion">{{ campo.key === 'tipo' ? (opcion === 'ALQUILER' ? 'Alquiler' : 'Servicio') : etiqueta(opcion) }}</option> }
                           </select>
                         }
-                        @case ('textarea') { <textarea [name]="campo.key" [(ngModel)]="f[campo.key]" rows="3"></textarea> }
+                        @case ('textarea') { <textarea [name]="campo.key" [(ngModel)]="f[campo.key]" [rows]="campo.key === 'texto' ? 6 : 3"
+                          [required]="!!campo.required" [maxlength]="campo.max ?? 524288"></textarea> }
                         @case ('checkbox') { <input type="checkbox" [name]="campo.key" [(ngModel)]="f[campo.key]"> }
-                        @case ('number') { <input type="number" [name]="campo.key" [(ngModel)]="f[campo.key]" [required]="!!campo.required" [attr.min]="campo.min" [attr.step]="campo.step || '1'"> }
-                        @default { <input [type]="campo.type || 'text'" [name]="campo.key" [(ngModel)]="f[campo.key]" [required]="!!campo.required" [attr.maxlength]="campo.max" [attr.minlength]="campo.type === 'password' ? 12 : null" [attr.autocomplete]="campo.type === 'password' ? 'new-password' : null"> }
+                        @case ('number') { <input type="number" [name]="campo.key" [(ngModel)]="f[campo.key]" [required]="!!campo.required" [min]="campo.min ?? null" [attr.step]="campo.step || '1'"> }
+                        @default { <input [type]="campo.type || 'text'" [name]="campo.key" [(ngModel)]="f[campo.key]" [required]="!!campo.required" [maxlength]="campo.max ?? 524288" [email]="campo.type === 'email'" [attr.minlength]="campo.type === 'password' ? 12 : null" [attr.autocomplete]="campo.type === 'password' ? 'new-password' : null"> }
                       }
+                      <ng-container [ngTemplateOutlet]="avisoCampo"
+                        [ngTemplateOutletContext]="{mensaje: mensajeCampo(formRegistro.controls[campo.key], campo.key)}"></ng-container>
                     </label>
+                    }
+                    @if (campo.fuente === 'clientes' && clienteSeleccionado(); as cliente) {
+                      <label>Contacto
+                        <select name="contactoId" [(ngModel)]="f['contactoId']">
+                          <option [ngValue]="0">{{ cliente['nombreContacto'] }} · Ficha principal</option>
+                          @for (contacto of opcionesCotizacion.contactos; track contacto.id) {
+                            <option [ngValue]="contacto.id">{{ contacto.nombre }}{{ contacto.telefono ? ' · ' + contacto.telefono : '' }}</option>
+                          }
+                          @if (f['contactoId'] > 0 && !opcionesCotizacion.contactos.some(tieneId(f['contactoId']))) {
+                            <option [ngValue]="f['contactoId']">{{ editando?.['cliente']?.nombreContacto }} · Guardado en la cotización</option>
+                          }
+                        </select>
+                      </label>
+                      <label class="ancho">Dirección
+                        <select name="direccionId" [(ngModel)]="f['direccionId']">
+                          <option [ngValue]="0">{{ cliente['direccion'] || 'Sin dirección registrada' }} · Ficha principal</option>
+                          @for (direccion of opcionesCotizacion.direcciones; track direccion.id) {
+                            <option [ngValue]="direccion.id">{{ direccion.nombre }} · {{ direccion.direccion }}</option>
+                          }
+                          @if (f['direccionId'] > 0 && !opcionesCotizacion.direcciones.some(tieneId(f['direccionId']))) {
+                            <option [ngValue]="f['direccionId']">{{ editando?.['cliente']?.direccion }} · Guardada en la cotización</option>
+                          }
+                        </select>
+                      </label>
+                    }
+                  }
+                  @if (modulo === 'clientes' && f['opciones']; as opciones) {
+                    <section class="ancho opciones-cliente" aria-label="Contactos adicionales">
+                      <div class="encabezado"><h3>Contactos adicionales</h3>
+                        <button mat-stroked-button type="button" (click)="agregarOpcionCliente(opciones, 'contactos')" [disabled]="ocupado || opciones.contactos.length >= 100">Agregar contacto</button>
+                      </div>
+                      @if (opciones.contactos.length) {
+                        <label class="check"><input type="radio" name="contactoPorDefecto"
+                          [checked]="!opciones.contactos.some(esPredeterminada)"
+                          (change)="predeterminarOpcion(opciones, 'contactos', -1)">Usar el contacto principal de la ficha por defecto</label>
+                      }
+                      @for (contacto of opciones.contactos; track contacto; let i = $index) {
+                        <fieldset class="detalle-form">
+                          <legend>{{ contacto.nombre || 'Nuevo contacto' }}</legend>
+                          <div class="campos">
+                            <label>Nombre<input [name]="'contactoNombre' + i" [(ngModel)]="contacto.nombre" maxlength="100" required></label>
+                            <label>Teléfono<input type="tel" [name]="'contactoTelefono' + i" [(ngModel)]="contacto.telefono" maxlength="9"></label>
+                            <label>Correo<input type="email" email [name]="'contactoCorreo' + i" [(ngModel)]="contacto.correo" maxlength="100"></label>
+                          </div>
+                          <div class="acciones">
+                            <label class="check"><input type="radio" name="contactoPorDefecto" [checked]="contacto.predeterminada"
+                              (change)="predeterminarOpcion(opciones, 'contactos', i)">Usar por defecto</label>
+                            <button mat-button type="button" (click)="opciones.contactos.splice(i, 1)" [disabled]="ocupado">Quitar contacto</button>
+                          </div>
+                        </fieldset>
+                      }
+                    </section>
+                    <section class="ancho opciones-cliente" aria-label="Direcciones adicionales">
+                      <div class="encabezado"><h3>Direcciones adicionales</h3>
+                        <button mat-stroked-button type="button" (click)="agregarOpcionCliente(opciones, 'direcciones')" [disabled]="ocupado || opciones.direcciones.length >= 100">Agregar dirección</button>
+                      </div>
+                      @if (opciones.direcciones.length) {
+                        <label class="check"><input type="radio" name="direccionPorDefecto"
+                          [checked]="!opciones.direcciones.some(esPredeterminada)"
+                          (change)="predeterminarOpcion(opciones, 'direcciones', -1)">Usar la dirección principal de la ficha por defecto</label>
+                      }
+                      @for (direccion of opciones.direcciones; track direccion; let i = $index) {
+                        <fieldset class="detalle-form">
+                          <legend>{{ direccion.nombre || 'Nueva dirección' }}</legend>
+                          <div class="campos">
+                            <label>Nombre de referencia<input [name]="'direccionNombre' + i" [(ngModel)]="direccion.nombre" maxlength="100" required></label>
+                            <label>Dirección<input [name]="'direccionTexto' + i" [(ngModel)]="direccion.direccion" maxlength="250" required></label>
+                          </div>
+                          <div class="acciones">
+                            <label class="check"><input type="radio" name="direccionPorDefecto" [checked]="direccion.predeterminada"
+                              (change)="predeterminarOpcion(opciones, 'direcciones', i)">Usar por defecto</label>
+                            <button mat-button type="button" (click)="opciones.direcciones.splice(i, 1)" [disabled]="ocupado">Quitar dirección</button>
+                          </div>
+                        </fieldset>
+                      }
+                    </section>
+                  }
+                  @if (modulo === 'plantillas-alcance') {
+                    <div class="ancho">
+                      <p>Asocia los ítems que deben sugerir esta plantilla en la cotización.</p>
+                      <div class="campos">
+                        @for (tipo of catalogosPlantilla; track tipo) {
+                          <fieldset class="asociaciones-alcance">
+                            <legend>{{ titulos[tipo] }}</legend>
+                            @for (item of referencias[tipo] ?? []; track item['id']) {
+                              <label class="check">
+                                <input type="checkbox" [checked]="f[tipo].includes(item['id'])"
+                                  (change)="alternarAsociacion(tipo, item['id'], $any($event.target).checked)">
+                                {{ nombre(item) }} @if (!item['activo']) { (inactivo) }
+                              </label>
+                            } @empty {
+                              <p>El catálogo está vacío.</p>
+                            }
+                          </fieldset>
+                        }
+                      </div>
+                    </div>
                   }
                 </div>
-                <div class="acciones"><button mat-flat-button type="submit" [disabled]="ocupado || formRegistro.invalid">Guardar</button><button mat-button type="button" (click)="formulario = null">Cancelar</button></div>
+                <div class="acciones"><button mat-flat-button type="submit" [disabled]="ocupado || formRegistro.invalid || (modulo === 'cotizaciones' && (!f['clienteId'] || escribiendoCliente))">Guardar</button><button mat-button type="button" (click)="cancelarFormulario()" [disabled]="ocupado">Cancelar</button></div>
               </form>
             </section>
           }
@@ -188,64 +463,374 @@
             <section class="panel editor clave">
               <h2>Restablecer contraseña</h2><p>{{ fila['nombreCompleto'] }} deberá cambiar la nueva contraseña temporal al ingresar.</p>
               <form #formReset="ngForm" (ngSubmit)="guardarRestablecimiento()">
-                <label>Nueva contraseña temporal<input type="password" name="temporal" autocomplete="new-password" [(ngModel)]="claveTemporal" required minlength="12" maxlength="128"></label>
-                <div class="acciones"><button mat-flat-button type="submit" [disabled]="ocupado || formReset.invalid">Restablecer</button><button mat-button type="button" (click)="reseteando = null; claveTemporal = ''">Cancelar</button></div>
+                <label>Nueva contraseña temporal<input type="password" name="temporal" autocomplete="new-password" [(ngModel)]="claveTemporal" required minlength="12" maxlength="128">
+                  <ng-container [ngTemplateOutlet]="avisoCampo" [ngTemplateOutletContext]="{mensaje:mensajeCampo(formReset.controls['temporal'], 'claveTemporal')}"></ng-container>
+                </label>
+                <div class="acciones"><button mat-flat-button type="submit" [disabled]="ocupado || formReset.invalid">Restablecer</button><button mat-button type="button" (click)="cancelarRestablecimiento()" [disabled]="ocupado">Cancelar</button></div>
               </form>
             </section>
           }
 
-          @if (cotizacion; as c) {
+      @if (!formulario && cotizacion; as c) {
             <section class="panel editor">
-              <div class="encabezado"><div><h2>{{ c['codigo'] }}</h2><p>{{ c['oportunidad']?.cliente?.razonSocial }} · {{ c['oportunidad']?.titulo }}</p></div>
-                <div class="acciones"><button mat-stroked-button (click)="descargar(c)" [disabled]="ocupado">Descargar PDF</button><button mat-button (click)="cotizacion = null; detalle = null">Cerrar</button></div>
+              <div class="encabezado"><div><h1 id="titulo-cotizacion" tabindex="-1">{{ c['codigo'] }}</h1><p>{{ c['cliente']?.razonSocial }} @if (c['asunto']) { · {{ c['asunto'] }} }</p></div>
+                <div class="acciones">
+                  @if (!c['pdfAdjunto'] || c['nombrePdf']) {
+                    <a mat-stroked-button [href]="rutaPdf(c['codigo']) + '?vistaPrevia=true'" target="_blank" rel="noopener">Vista previa PDF</a>
+                    <button mat-button type="button" (click)="descargar(c)" [disabled]="ocupado">Descargar PDF</button>
+                  }
+                  @if (c['estado'] === 'BORRADOR') { <button mat-button (click)="editar(c)" [disabled]="ocupado">Editar datos</button> }
+                </div>
               </div>
               <div class="datos-cot"><span class="estado" [attr.data-estado]="c['estado']">{{ etiqueta(c['estado']) }}</span><span>Emisión {{ c['fechaEmision'] }}</span><span>Vence {{ c['fechaVencimiento'] }}</span></div>
-              @if (c['alcanceServicio']) { <p class="alcance">{{ c['alcanceServicio'] }}</p> }
-              <div class="encabezado detalles"><h3>Detalles</h3>
-                @if (c['estado'] === 'BORRADOR') { <button mat-stroked-button (click)="editarDetalle()" [disabled]="ocupado">+ Agregar detalle</button> }</div>
-              <div class="tabla"><table><thead><tr><th>Descripción</th><th>Cantidad</th><th>Precio unitario</th><th>Descuento</th><th class="derecha">Importe</th><th></th></tr></thead><tbody>
-              @for (fila of detalles; track fila['id']) {
-                <tr><td>{{ fila['descripcion'] }}</td><td>{{ fila['cantidad'] }}</td><td>{{ fila['precioUnitario'] | currency:'PEN':'S/ ' }}</td>
-                  <td>{{ fila['descuentoTotal'] | currency:'PEN':'S/ ' }}</td><td class="derecha">{{ fila['subtotal'] | currency:'PEN':'S/ ' }}</td>
-                  <td>@if (c['estado'] === 'BORRADOR') { <div class="acciones"><button mat-button (click)="editarDetalle(fila)" [disabled]="ocupado">Editar</button><button mat-button class="peligro" (click)="quitarDetalle(fila)" [disabled]="ocupado">Quitar</button></div> }</td>
-                </tr>
-              } @empty { <tr><td colspan="6" class="vacio">Agrega servicios o productos para calcular el total.</td></tr> }
-              </tbody></table></div>
+              @if (c['cliente']; as cliente) {
+                <p><strong>Contacto</strong> {{ cliente.nombreContacto }}
+                  @if (cliente.direccion) { · <strong>Dirección</strong> {{ cliente.direccion }} }
+                </p>
+              }
+              @if (c['estado'] !== 'BORRADOR' && !c['emisionArchivada']) {
+                <p class="alcance">Cotización anterior al archivo de PDFs. Para consultar el documento original, revisa el archivo que se compartió con el cliente.</p>
+              }
+              @if (c['alcanceServicio']) { <app-texto-formateado [texto]="c['alcanceServicio']"></app-texto-formateado> }
+              @if (c['estado'] === 'BORRADOR' && detalles.length) {
+                <button mat-button type="button" (click)="editar(c, 'cotizaciones', true)" [disabled]="ocupado">Insertar alcances</button>
+              }
+              @if (c['pdfAdjunto']) {
+                <section class="detalle-form">
+                  <h2>PDF adjunto</h2>
+                  @if (c['referenciaPdf']) { <p>Referencia {{ c['referenciaPdf'] }}</p> }
+                  <p>{{ c['nombrePdf'] || 'Adjunta el PDF desde Editar datos antes de emitir.' }}</p>
+                </section>
+              } @else {
+              <div class="encabezado detalles"><h2 id="titulo-items" tabindex="-1">Ítems</h2>
+                @if (c['estado'] === 'BORRADOR') { <button mat-stroked-button (click)="editarDetalle()" [disabled]="ocupado">Agregar ítem</button> }</div>
+              <ng-template #descripcionItem let-fila>
+                {{ fila['descripcion'] }}
+                @if (fila['diasAlquiler'] != null) {
+                  <div class="duracion-item">Alquiler por {{ fila['diasAlquiler'] }} {{ fila['diasAlquiler'] === 1 ? 'día' : 'días' }}</div>
+                }
+              </ng-template>
+              <ng-template #accionesItem let-fila>
+                <div class="acciones acciones-item">
+                  <button mat-button (click)="editarDetalle(fila)" [disabled]="ocupado">Editar</button>
+                  <button mat-button class="peligro" (click)="quitarDetalle(fila)" [disabled]="ocupado || !!detalle">Quitar</button>
+                </div>
+              </ng-template>
+
+              @if (detalles.length) {
+                <div class="tabla tabla-items-escritorio">
+                  <table class="tabla-items">
+                    <thead><tr>
+                      <th scope="col">Descripción</th>
+                      <th scope="col" class="cantidad-item">Cantidad</th>
+                      <th scope="col" class="monto">Precio unitario</th>
+                      <th scope="col" class="monto">Descuento</th>
+                      <th scope="col" class="monto importe-item">Importe</th>
+                      @if (c['estado'] === 'BORRADOR') { <th scope="col" class="derecha">Acciones</th> }
+                    </tr></thead>
+                    <tbody>
+                      @for (fila of detalles; track fila['id']) {
+                        <tr>
+                          <td class="descripcion-item"><ng-container [ngTemplateOutlet]="descripcionItem" [ngTemplateOutletContext]="{$implicit: fila}"></ng-container></td>
+                          <td class="cantidad-item">{{ cantidadVisible(fila) }}</td>
+                          <td class="monto">{{ fila['precioUnitario'] | currency:'PEN':'S/ ' }}</td>
+                          <td class="monto">{{ fila['descuentoTotal'] | currency:'PEN':'S/ ' }}</td>
+                          <td class="monto importe-item">{{ fila['subtotal'] | currency:'PEN':'S/ ' }}</td>
+                          @if (c['estado'] === 'BORRADOR') {
+                            <td><ng-container [ngTemplateOutlet]="accionesItem" [ngTemplateOutletContext]="{$implicit: fila}"></ng-container></td>
+                          }
+                        </tr>
+                      }
+                    </tbody>
+                  </table>
+                </div>
+                <ul class="items-movil" aria-labelledby="titulo-items">
+                  @for (fila of detalles; track fila['id']) {
+                    <li class="tarjeta-item">
+                      <div class="descripcion-item"><ng-container [ngTemplateOutlet]="descripcionItem" [ngTemplateOutletContext]="{$implicit: fila}"></ng-container></div>
+                      <dl>
+                        <div><dt>Cantidad</dt><dd>{{ cantidadVisible(fila) }}</dd></div>
+                        <div><dt>Precio unitario</dt><dd class="moneda">{{ fila['precioUnitario'] | currency:'PEN':'S/ ' }}</dd></div>
+                        <div><dt>Descuento</dt><dd class="moneda">{{ fila['descuentoTotal'] | currency:'PEN':'S/ ' }}</dd></div>
+                        <div><dt>Importe</dt><dd class="moneda"><strong>{{ fila['subtotal'] | currency:'PEN':'S/ ' }}</strong></dd></div>
+                      </dl>
+                      @if (c['estado'] === 'BORRADOR') {
+                        <ng-container [ngTemplateOutlet]="accionesItem" [ngTemplateOutletContext]="{$implicit: fila}"></ng-container>
+                      }
+                    </li>
+                  }
+                </ul>
+              } @else {
+                <div class="vacio">Agrega servicios o productos para calcular el total.</div>
+              }
 
               @if (detalle; as d) {
-                <form #formDetalle="ngForm" class="detalle-form" (ngSubmit)="guardarDetalle()">
+                <form #formDetalle="ngForm" class="detalle-form" (ngSubmit)="guardarDetalle()" (input)="corregirCampo($any($event.target).name)" (change)="corregirCampo($any($event.target).name)">
+                  <h3 id="titulo-detalle" tabindex="-1">{{ idDetalle ? 'Editar ítem' : 'Agregar ítem' }}</h3>
                   <div class="campos">
-                    <label>Tipo<select name="tipo" [(ngModel)]="d['tipo']" (ngModelChange)="d['conceptoId'] = null"><option value="servicios">Servicio</option><option value="productos">Producto</option></select></label>
-                    <label>Concepto<select name="concepto" [ngModel]="d['conceptoId']" (ngModelChange)="seleccionarConcepto($event)" required>
-                      <option [ngValue]="null">Selecciona</option>
-                      @for (fila of opcionesConcepto(); track fila['id']) { <option [ngValue]="fila['id']">{{ fila['nombre'] }}</option> }
-                    </select></label>
-                    <label class="ancho">Descripción<input name="descripcion" [(ngModel)]="d['descripcion']" required maxlength="200"></label>
-                    <label>Cantidad<input name="cantidad" type="number" [(ngModel)]="d['cantidad']" min="0.01" step="0.01" required></label>
-                    <label>Precio unitario (S/)<input name="precio" type="number" [(ngModel)]="d['precioUnitario']" min="0" step="0.01" required></label>
-                    <label>Descuento<select name="descuento" [(ngModel)]="d['tipoDescuento']"><option value="NINGUNO">Sin descuento</option><option value="MONTO">Monto por unidad</option><option value="PORCENTAJE">Porcentaje</option></select></label>
+                    <label>Tipo<select name="tipo" [ngModel]="d['tipo']" (ngModelChange)="cambiarTipoDetalle($event)"><option value="servicios">Servicio</option><option value="productos">Producto</option></select></label>
+                    <div>
+                      <div class="selector-con-alta">
+                        <app-selector-buscable [etiqueta]="d['tipo'] === 'servicios' ? 'Servicio' : 'Producto'" nombre="concepto"
+                          placeholder="Escribe el nombre" [opciones]="conceptosParaSeleccion" [seleccionado]="d['conceptoId']"
+                          [deshabilitado]="ocupado" [obligatorio]="true" [etiquetaCrear]="admin ? (d['tipo'] === 'servicios' ? 'Crear servicio' : 'Crear producto') : ''"
+                          (elegirId)="seleccionarConcepto($event)" (edicion)="escribiendoConcepto = $event"
+                          (crear)="crearConceptoDesdeItem($event)"></app-selector-buscable>
+                        @if (admin) {
+                          @let etiquetaAlta = d['tipo'] === 'servicios' ? 'Nuevo servicio' : 'Nuevo producto';
+                          <button class="boton-alta-concepto" type="button" [disabled]="ocupado" [attr.aria-label]="etiquetaAlta"
+                            [title]="etiquetaAlta" (click)="crearConceptoDesdeItem()"><span aria-hidden="true">+</span></button>
+                        }
+                      </div>
+                      <ng-container [ngTemplateOutlet]="avisoCampo" [ngTemplateOutletContext]="{mensaje: erroresCampo['concepto']}"></ng-container>
+                    </div>
+                    <label class="ancho">Descripción<input name="descripcion" [(ngModel)]="d['descripcion']" required maxlength="200"><ng-container [ngTemplateOutlet]="avisoCampo" [ngTemplateOutletContext]="{mensaje:mensajeCampo(formDetalle.controls['descripcion'], 'descripcion')}"></ng-container></label>
+                    @if (d['tipo'] === 'productos') {
+                      <label class="check"><input name="alquiler" type="checkbox" [(ngModel)]="d['alquiler']"> Alquiler por día</label>
+                    } @else if (d['alquiler']) {
+                      <p class="ancho">Alquiler por día</p>
+                    }
+                    @if (d['alquiler']) {
+                      <label>Equipos<input name="cantidadEquipos" type="number" [(ngModel)]="d['cantidadEquipos']" min="1" max="99999999" step="1" required><ng-container [ngTemplateOutlet]="avisoCampo" [ngTemplateOutletContext]="{mensaje:mensajeCampo(formDetalle.controls['cantidadEquipos'], 'cantidadEquipos')}"></ng-container></label>
+                      <label>Días<input name="diasAlquiler" type="number" [(ngModel)]="d['diasAlquiler']" min="1" max="99999999" step="1" required><ng-container [ngTemplateOutlet]="avisoCampo" [ngTemplateOutletContext]="{mensaje:mensajeCampo(formDetalle.controls['diasAlquiler'], 'diasAlquiler')}"></ng-container></label>
+                    } @else {
+                      <label>Cantidad<input name="cantidad" type="number" [(ngModel)]="d['cantidad']" min="0.01" step="0.01" required><ng-container [ngTemplateOutlet]="avisoCampo" [ngTemplateOutletContext]="{mensaje:mensajeCampo(formDetalle.controls['cantidad'], 'cantidad')}"></ng-container></label>
+                    }
+                    <label>{{ d['alquiler'] ? 'Tarifa diaria por equipo (S/)' : 'Precio unitario (S/)' }}<input name="precioUnitario" type="number" [(ngModel)]="d['precioUnitario']" min="0" step="0.01" required><ng-container [ngTemplateOutlet]="avisoCampo" [ngTemplateOutletContext]="{mensaje:mensajeCampo(formDetalle.controls['precioUnitario'], 'precioUnitario')}"></ng-container></label>
+                    <label>Descuento<select name="descuento" [(ngModel)]="d['tipoDescuento']"><option value="NINGUNO">Sin descuento</option><option value="MONTO">{{ d['alquiler'] ? 'Monto por equipo por día' : 'Monto por unidad' }}</option><option value="PORCENTAJE">Porcentaje</option></select></label>
                     @if (d['tipoDescuento'] !== 'NINGUNO') {
-                      <label>Valor del descuento<input name="valorDescuento" type="number" [(ngModel)]="d['valorDescuento']" min="0" step="0.01" required></label>
+                      <label>Valor del descuento<input name="valorDescuento" type="number" [(ngModel)]="d['valorDescuento']" min="0" step="0.01" required><ng-container [ngTemplateOutlet]="avisoCampo" [ngTemplateOutletContext]="{mensaje:mensajeCampo(formDetalle.controls['valorDescuento'], 'valorDescuento')}"></ng-container></label>
                     }
                   </div>
-                  <div class="acciones"><button mat-flat-button type="submit" [disabled]="ocupado || formDetalle.invalid">Guardar detalle</button><button mat-button type="button" (click)="detalle = null">Cancelar</button></div>
+                  @if (importeAlquiler; as importe) {
+                    <div class="importe-alquiler">
+                      <p>{{ d['cantidadEquipos'] }} {{ d['cantidadEquipos'] === 1 ? 'equipo' : 'equipos' }}
+                        × {{ d['diasAlquiler'] }} {{ d['diasAlquiler'] === 1 ? 'día' : 'días' }}
+                        × <span class="moneda">{{ d['precioUnitario'] | currency:'PEN':'S/ ' }}</span>
+                        = <span class="moneda">{{ importe.bruto | currency:'PEN':'S/ ' }}</span></p>
+                      @if (importe.descuento > 0) {
+                        <p>Descuento <span class="moneda">{{ importe.descuento | currency:'PEN':'S/ ' }}</span></p>
+                      }
+                      <p><strong>Importe del ítem sin IGV <span class="moneda">{{ importe.neto | currency:'PEN':'S/ ' }}</span></strong></p>
+                    </div>
+                  }
+                  <div class="acciones"><button mat-flat-button type="submit" [disabled]="ocupado || formDetalle.invalid || !d['conceptoId'] || escribiendoConcepto">Guardar ítem</button><button mat-button type="button" (click)="cancelarDetalle()" [disabled]="ocupado">Cancelar</button></div>
                 </form>
+              }
               }
               <div class="totales"><span>Subtotal <strong>{{ c['subtotal'] | currency:'PEN':'S/ ' }}</strong></span><span>IGV <strong>{{ c['igv'] | currency:'PEN':'S/ ' }}</strong></span><span class="total">Total <strong>{{ c['total'] | currency:'PEN':'S/ ' }}</strong></span></div>
               <div class="acciones">
-                @if (c['estado'] === 'BORRADOR') { <button mat-flat-button (click)="cambiarEstado('ENVIADA')" [disabled]="ocupado || !detalles.length">Marcar enviada</button> }
+                @if (c['estado'] === 'BORRADOR') { <button mat-flat-button (click)="cambiarEstado('ENVIADA')" [disabled]="ocupado || (c['pdfAdjunto'] ? !c['nombrePdf'] : !detalles.length) || !!detalle">Emitir cotización</button> }
+                @if (permiteRegistrarAlquiler) {
+                  <button mat-stroked-button type="button" (click)="abrirAlquilerCotizacion()" [disabled]="ocupado">Registrar alquiler</button>
+                }
                 @if (c['estado'] === 'ENVIADA') {
-                  <button mat-flat-button (click)="cambiarEstado('ACEPTADA')" [disabled]="ocupado">Registrar aceptación</button>
-                  <button mat-stroked-button (click)="cambiarEstado('RECHAZADA')" [disabled]="ocupado">Registrar rechazo</button>
-                  <button mat-stroked-button (click)="cambiarEstado('VENCIDA')" [disabled]="ocupado">Marcar vencida</button>
+                  <button mat-flat-button (click)="cambiarEstado('ACEPTADA')" [disabled]="ocupado || !!formularioSeguimiento">Registrar aceptación</button>
+                  <button mat-stroked-button (click)="cambiarEstado('RECHAZADA')" [disabled]="ocupado || !!formularioSeguimiento">Registrar rechazo</button>
+                  <button mat-stroked-button (click)="cambiarEstado('VENCIDA')" [disabled]="ocupado || !!formularioSeguimiento">Marcar vencida</button>
                 }
               </div>
+              @if (c['estado'] === 'ENVIADA' || historialSeguimiento.length) {
+                <section class="detalle-form" aria-labelledby="titulo-seguimiento">
+                  <h2 id="titulo-seguimiento" tabindex="-1">Seguimiento</h2>
+                  @if (seguimientoActivo; as pendiente) {
+                    <p><strong>{{ pendiente.accion }}</strong></p>
+                    <p>{{ pendiente.fecha | date:'dd/MM/yyyy' }} · {{ pendiente.responsable }}</p>
+                    @if (!formularioSeguimiento) {
+                      <div class="acciones">
+                        <button mat-stroked-button type="button" (click)="abrirFormularioSeguimiento('gestionar')" [disabled]="ocupado">Registrar gestión</button>
+                        <button mat-button type="button" (click)="abrirFormularioSeguimiento('cerrar')" [disabled]="ocupado">Cerrar seguimiento</button>
+                      </div>
+                    }
+                  } @else if (c['estado'] === 'ENVIADA' && !formularioSeguimiento) {
+                    <button mat-stroked-button type="button" (click)="abrirFormularioSeguimiento('agregar')" [disabled]="ocupado">Agregar a seguimiento</button>
+                  }
+                  @if (formularioSeguimiento; as seguimiento) {
+                    <form #formSeg="ngForm" class="detalle-form" (ngSubmit)="guardarSeguimiento()">
+                      <h3 id="titulo-formulario-seguimiento" tabindex="-1">{{ seguimiento.modo === 'agregar' ? 'Agregar a seguimiento' : seguimiento.modo === 'gestionar' ? 'Registrar gestión' : 'Cerrar seguimiento' }}</h3>
+                      <div class="campos">
+                        @if (seguimiento.modo !== 'agregar') {
+                          <label class="ancho">{{ seguimiento.modo === 'cerrar' ? 'Motivo del cierre' : 'Resultado de la gestión' }}
+                            <textarea name="nota" rows="3" maxlength="1000" [(ngModel)]="seguimiento.nota" required></textarea>
+                          </label>
+                        }
+                        @if (seguimiento.modo !== 'cerrar') {
+                          <label class="ancho">Próxima acción<input name="accion" maxlength="250" [(ngModel)]="seguimiento.accion" required></label>
+                          <label>Fecha<input type="date" name="fecha" [(ngModel)]="seguimiento.fecha" required></label>
+                          <label>Responsable
+                            <select name="responsable" [(ngModel)]="seguimiento.responsableId" required>
+                              @for (responsable of responsablesSeguimiento; track responsable.id) {
+                                <option [ngValue]="responsable.id">{{ responsable.nombre }}</option>
+                              }
+                            </select>
+                          </label>
+                        }
+                      </div>
+                      <div class="acciones">
+                        <button mat-flat-button type="submit" [disabled]="ocupado || formSeg.invalid || (seguimiento.modo !== 'cerrar' && !seguimiento.accion.trim()) || (seguimiento.modo !== 'agregar' && !seguimiento.nota.trim())">{{ seguimiento.modo === 'cerrar' ? 'Confirmar cierre' : 'Guardar seguimiento' }}</button>
+                        <button mat-button type="button" (click)="cancelarSeguimiento()" [disabled]="ocupado">Cancelar</button>
+                      </div>
+                    </form>
+                  }
+                  @if (historialSeguimiento.length) {
+                    <details class="historial-seguimiento">
+                      <summary>Historial de gestiones</summary>
+                      <ul class="lista-seguimiento">
+                        @for (evento of historialSeguimiento; track evento.id) {
+                          <li><div>
+                            <strong>{{ evento.tipo === 'APERTURA' ? 'Seguimiento agregado' : evento.tipo === 'CIERRE' ? 'Seguimiento cerrado' : 'Gestión registrada' }}</strong>
+                            <p>{{ evento.autor }} · {{ evento.momento | date:'dd/MM/yyyy HH:mm':'-0500' }}</p>
+                            @if (evento.nota) { <p>{{ evento.nota }}</p> }
+                            @if (evento.fecha) { <p>{{ evento.fecha | date:'dd/MM/yyyy' }} · {{ evento.accion }} · {{ evento.responsable }}</p> }
+                          </div></li>
+                        }
+                      </ul>
+                    </details>
+                  }
+                </section>
+              }
+              <form class="detalle-form" (ngSubmit)="guardarComentario()">
+                <label>Comentario interno
+                  <textarea name="comentarioInterno" [(ngModel)]="comentarioInterno" (input)="corregirCampo('comentarioInterno')" rows="3" maxlength="4000"></textarea>
+                  <small>Visible en el sistema para Administrador y Comercial. Queda fuera del PDF.</small>
+                  <ng-container [ngTemplateOutlet]="avisoCampo" [ngTemplateOutletContext]="{mensaje:erroresCampo['comentarioInterno']}"></ng-container>
+                </label>
+                <div class="acciones"><button mat-stroked-button type="submit" [disabled]="ocupado || comentarioInterno === (c['comentarioInterno'] || '')">Guardar comentario</button></div>
+              </form>
             </section>
           }
         }
       </div>
     </main>
   </div>
+  @if (destinoMenuPendiente) {
+    <div class="modal-fondo">
+      <section class="modal panel" role="alertdialog" aria-modal="true" aria-labelledby="salida-menu-titulo" cdkTrapFocus>
+        <h2 id="salida-menu-titulo">Cambios sin guardar</h2>
+        <p>Si cambias de módulo, se perderán los cambios pendientes.</p>
+        <div class="acciones">
+          <button mat-button id="continuar-editando-menu" (click)="cancelarSalidaMenu()">Seguir editando</button>
+          <button mat-flat-button (click)="confirmarSalidaMenu()">Descartar cambios</button>
+        </div>
+      </section>
+    </div>
+  }
+  <ng-template #formularioNuevoCliente>
+    @if (nuevoCliente; as cliente) {
+      <h2 mat-dialog-title id="titulo-nuevo-cliente">Nuevo cliente</h2>
+      <form #formClienteCotizacion="ngForm" (ngSubmit)="guardarNuevoCliente()">
+        <mat-dialog-content>
+          @if (error) { <div class="error" role="alert">{{ error }}</div> }
+          <div class="campos">
+            @for (campo of camposNuevoCliente; track campo.key) {
+              <label>
+                {{ campo.label }}
+                <input [type]="campo.type || 'text'" [name]="campo.key" [attr.name]="campo.key" [(ngModel)]="cliente[campo.key]"
+                  [required]="!!campo.required" [maxlength]="campo.max ?? 524288" [email]="campo.type === 'email'"
+                  [disabled]="guardandoNuevoCliente() || !!cliente['registroGuardado']" (ngModelChange)="corregirCampo(campo.key)">
+                <ng-container [ngTemplateOutlet]="avisoCampo"
+                  [ngTemplateOutletContext]="{mensaje: mensajeCampo(formClienteCotizacion.controls[campo.key], campo.key)}"></ng-container>
+              </label>
+            }
+            @if (cliente['opciones']; as opciones) {
+                    <section class="ancho opciones-cliente" aria-label="Contactos adicionales">
+                      <div class="encabezado"><h3>Contactos adicionales</h3>
+                        <button mat-stroked-button type="button" (click)="agregarOpcionCliente(opciones, 'contactos')" [disabled]="guardandoNuevoCliente() || !!cliente['registroGuardado'] || opciones.contactos.length >= 100">Agregar contacto</button>
+                      </div>
+                      @if (opciones.contactos.length) {
+                        <label class="check"><input type="radio" [disabled]="guardandoNuevoCliente() || !!cliente['registroGuardado']" name="contactoPorDefecto"
+                          [checked]="!opciones.contactos.some(esPredeterminada)"
+                          (change)="predeterminarOpcion(opciones, 'contactos', -1)">Usar el contacto principal de la ficha por defecto</label>
+                      }
+                      @for (contacto of opciones.contactos; track contacto; let i = $index) {
+                        <fieldset class="detalle-form">
+                          <legend>{{ contacto.nombre || 'Nuevo contacto' }}</legend>
+                          <div class="campos">
+                            <label>Nombre<input [name]="'contactoNombre' + i" [disabled]="guardandoNuevoCliente() || !!cliente['registroGuardado']" [(ngModel)]="contacto.nombre" maxlength="100" required></label>
+                            <label>Teléfono<input type="tel" [name]="'contactoTelefono' + i" [disabled]="guardandoNuevoCliente() || !!cliente['registroGuardado']" [(ngModel)]="contacto.telefono" maxlength="9"></label>
+                            <label>Correo<input type="email" email [name]="'contactoCorreo' + i" [disabled]="guardandoNuevoCliente() || !!cliente['registroGuardado']" [(ngModel)]="contacto.correo" maxlength="100"></label>
+                          </div>
+                          <div class="acciones">
+                            <label class="check"><input type="radio" [disabled]="guardandoNuevoCliente() || !!cliente['registroGuardado']" name="contactoPorDefecto" [checked]="contacto.predeterminada"
+                              (change)="predeterminarOpcion(opciones, 'contactos', i)">Usar por defecto</label>
+                            <button mat-button type="button" (click)="opciones.contactos.splice(i, 1)" [disabled]="guardandoNuevoCliente() || !!cliente['registroGuardado']">Quitar contacto</button>
+                          </div>
+                        </fieldset>
+                      }
+                    </section>
+                    <section class="ancho opciones-cliente" aria-label="Direcciones adicionales">
+                      <div class="encabezado"><h3>Direcciones adicionales</h3>
+                        <button mat-stroked-button type="button" (click)="agregarOpcionCliente(opciones, 'direcciones')" [disabled]="guardandoNuevoCliente() || !!cliente['registroGuardado'] || opciones.direcciones.length >= 100">Agregar dirección</button>
+                      </div>
+                      @if (opciones.direcciones.length) {
+                        <label class="check"><input type="radio" [disabled]="guardandoNuevoCliente() || !!cliente['registroGuardado']" name="direccionPorDefecto"
+                          [checked]="!opciones.direcciones.some(esPredeterminada)"
+                          (change)="predeterminarOpcion(opciones, 'direcciones', -1)">Usar la dirección principal de la ficha por defecto</label>
+                      }
+                      @for (direccion of opciones.direcciones; track direccion; let i = $index) {
+                        <fieldset class="detalle-form">
+                          <legend>{{ direccion.nombre || 'Nueva dirección' }}</legend>
+                          <div class="campos">
+                            <label>Nombre de referencia<input [name]="'direccionNombre' + i" [disabled]="guardandoNuevoCliente() || !!cliente['registroGuardado']" [(ngModel)]="direccion.nombre" maxlength="100" required></label>
+                            <label>Dirección<input [name]="'direccionTexto' + i" [disabled]="guardandoNuevoCliente() || !!cliente['registroGuardado']" [(ngModel)]="direccion.direccion" maxlength="250" required></label>
+                          </div>
+                          <div class="acciones">
+                            <label class="check"><input type="radio" [disabled]="guardandoNuevoCliente() || !!cliente['registroGuardado']" name="direccionPorDefecto" [checked]="direccion.predeterminada"
+                              (change)="predeterminarOpcion(opciones, 'direcciones', i)">Usar por defecto</label>
+                            <button mat-button type="button" (click)="opciones.direcciones.splice(i, 1)" [disabled]="guardandoNuevoCliente() || !!cliente['registroGuardado']">Quitar dirección</button>
+                          </div>
+                        </fieldset>
+                      }
+                    </section>
+
+            }
+          </div>
+        </mat-dialog-content>
+        <mat-dialog-actions align="end">
+          <button mat-button type="button" [disabled]="guardandoNuevoCliente()" (click)="cancelarNuevoCliente()">Cancelar</button>
+          <button mat-flat-button type="submit"
+            [disabled]="guardandoNuevoCliente() || formClienteCotizacion.invalid || !cliente['razonSocial'].trim() || !cliente['nombreContacto'].trim()">
+            {{ guardandoNuevoCliente() ? 'Guardando…' : 'Guardar y seleccionar' }}
+          </button>
+        </mat-dialog-actions>
+      </form>
+    }
+  </ng-template>
+
+  <ng-template #formularioNuevoConcepto>
+    @if (nuevoConcepto; as concepto) {
+      <h2 mat-dialog-title id="titulo-nuevo-concepto">{{ concepto.catalogo === 'servicios' ? 'Nuevo servicio' : 'Nuevo producto' }}</h2>
+      <form #formServicio="ngForm" (ngSubmit)="guardarNuevoConcepto()">
+        <mat-dialog-content class="editor-alquiler">
+          @if (error) { <div class="error" role="alert">{{ error }}</div> }
+          <label>Nombre
+            <input name="nombre" [(ngModel)]="concepto.nombre" (ngModelChange)="corregirCampo('nombre')"
+              [disabled]="ocupado" required maxlength="150">
+            <ng-container [ngTemplateOutlet]="avisoCampo" [ngTemplateOutletContext]="{mensaje: erroresCampo['nombre']}"></ng-container>
+          </label>
+          @if (concepto.catalogo === 'servicios') {
+            <label>Tipo de servicio
+              <select name="tipo" [(ngModel)]="concepto.tipo" [disabled]="ocupado">
+                <option value="SERVICIO">Servicio</option><option value="ALQUILER">Alquiler</option>
+              </select>
+            </label>
+          }
+          <label>Precio referencial (S/)
+            <input name="precioReferencial" type="number" [(ngModel)]="concepto.precioReferencial"
+              (ngModelChange)="corregirCampo('precioReferencial')" [disabled]="ocupado" required min="0" max="99999999.99" step="0.01">
+            <ng-container [ngTemplateOutlet]="avisoCampo" [ngTemplateOutletContext]="{mensaje: erroresCampo['precioReferencial']}"></ng-container>
+          </label>
+        </mat-dialog-content>
+        <mat-dialog-actions align="end">
+          <button mat-button type="button" [disabled]="ocupado" (click)="cancelarNuevoConcepto()">Cancelar</button>
+          <button mat-flat-button type="submit" [disabled]="ocupado || formServicio.invalid || !concepto.nombre.trim() || concepto.precioReferencial === null">
+            {{ ocupado ? 'Guardando…' : 'Guardar y seleccionar' }}
+          </button>
+        </mat-dialog-actions>
+      </form>
+    }
+  </ng-template>
+
   @if (confirmacion; as confirmarAccion) {
     <div class="modal-fondo">
       <section class="modal panel" role="alertdialog" aria-modal="true" aria-labelledby="confirmacion-titulo">

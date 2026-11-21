@@ -1,6 +1,7 @@
 package com.gestioncomercial.backend.controller;
 
 import com.gestioncomercial.backend.entity.Cotizacion;
+import com.gestioncomercial.backend.dto.ComentarioCotizacionRequestDTO;
 import com.gestioncomercial.backend.dto.CotizacionMapper;
 import com.gestioncomercial.backend.dto.CotizacionRequestDTO;
 import com.gestioncomercial.backend.dto.CotizacionResponseDTO;
@@ -9,6 +10,9 @@ import com.gestioncomercial.backend.entity.EstadoCotizacion;
 import com.gestioncomercial.backend.service.CotizacionPdfService;
 import com.gestioncomercial.backend.service.CotizacionService;
 import jakarta.validation.Valid;
+import com.gestioncomercial.backend.dto.CotizacionAdjuntaRequestDTO;
+import org.springframework.web.multipart.MultipartFile;
+import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -32,6 +36,21 @@ public class CotizacionController {
         this.cotizacionPdfService = cotizacionPdfService;
     }
 
+    @PostMapping(value = "/pdf-adjunto", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<CotizacionResponseDTO> crearAdjunta(
+            @Valid @RequestPart("datos") CotizacionAdjuntaRequestDTO datos,
+            @RequestPart(value = "archivo", required = false) MultipartFile archivo) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(CotizacionMapper.toResponse(
+                cotizacionService.guardarAdjunta(null, datos, archivo)));
+    }
+
+    @PutMapping(value = "/{id}/pdf-adjunto", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public CotizacionResponseDTO actualizarAdjunta(@PathVariable Long id,
+            @Valid @RequestPart("datos") CotizacionAdjuntaRequestDTO datos,
+            @RequestPart(value = "archivo", required = false) MultipartFile archivo) {
+        return CotizacionMapper.toResponse(cotizacionService.guardarAdjunta(id, datos, archivo));
+    }
+
     @GetMapping
     public ResponseEntity<List<CotizacionResponseDTO>> listarCotizaciones() {
 
@@ -44,7 +63,7 @@ public class CotizacionController {
     public ResponseEntity<PaginaResponseDTO<CotizacionResponseDTO>> buscarCotizaciones(
             @RequestParam(required = false) String codigo,
             @RequestParam(required = false) Long clienteId,
-            @RequestParam(required = false) Long oportunidadId,
+            @RequestParam(required = false) String cliente,
             @RequestParam(required = false) EstadoCotizacion estado,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fechaDesde,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fechaHasta,
@@ -52,7 +71,7 @@ public class CotizacionController {
             @RequestParam(defaultValue = "20") int tamano,
             @RequestParam(defaultValue = "id") String orden,
             @RequestParam(defaultValue = "asc") String direccion) {
-        var resultado = cotizacionService.buscarCotizaciones(codigo, clienteId, oportunidadId,
+        var resultado = cotizacionService.buscarCotizaciones(codigo, clienteId, cliente,
                 estado, fechaDesde, fechaHasta, pagina, tamano, orden, direccion)
                 .map(CotizacionMapper::toResponse);
         return ResponseEntity.ok(PaginaResponseDTO.desde(resultado));
@@ -101,6 +120,13 @@ public class CotizacionController {
         return ResponseEntity.ok(CotizacionMapper.toResponse(cotizacionActualizada));
     }
 
+    @PatchMapping("/{id}/comentario-interno")
+    public ResponseEntity<CotizacionResponseDTO> actualizarComentarioInterno(
+            @PathVariable Long id, @Valid @RequestBody ComentarioCotizacionRequestDTO comentario) {
+        return ResponseEntity.ok(CotizacionMapper.toResponse(
+                cotizacionService.actualizarComentarioInterno(id, comentario.comentarioInterno())));
+    }
+
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> eliminarCotizacion( @PathVariable Long id) {
 
@@ -110,7 +136,8 @@ public class CotizacionController {
     }
 
     @GetMapping("/{codigo}/pdf")
-    public ResponseEntity<byte[]> descargarPdf(@PathVariable String codigo) {
+    public ResponseEntity<byte[]> descargarPdf(@PathVariable String codigo,
+                                                @RequestParam(defaultValue = "false") boolean vistaPrevia) {
 
         byte[] pdf = cotizacionPdfService.generarPdf(codigo);
 
@@ -118,8 +145,8 @@ public class CotizacionController {
 
         headers.setContentType(MediaType.APPLICATION_PDF);
 
-        headers.setContentDisposition(org.springframework.http.ContentDisposition
-                .attachment().filename(codigo + ".pdf").build());
+        var disposicion = vistaPrevia ? ContentDisposition.inline() : ContentDisposition.attachment();
+        headers.setContentDisposition(disposicion.filename(codigo + ".pdf").build());
 
         headers.setContentLength(pdf.length);
 

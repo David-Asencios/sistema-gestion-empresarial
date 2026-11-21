@@ -9,12 +9,15 @@ public final class CotizacionMapper {
 
     public static Cotizacion toEntity(CotizacionRequestDTO request) {
         Cotizacion cotizacion = new Cotizacion();
-        OportunidadComercial oportunidad = new OportunidadComercial();
-        oportunidad.setId(request.oportunidad().id());
-        cotizacion.setOportunidad(oportunidad);
+        Cliente cliente = new Cliente();
+        cliente.setId(request.cliente().id());
+        cotizacion.setCliente(cliente);
+        cotizacion.setAsunto(request.asunto());
         cotizacion.setFechaEmision(request.fechaEmision());
         cotizacion.setVigenciaDias(request.vigenciaDias());
         cotizacion.setAlcanceServicio(request.alcanceServicio());
+        cotizacion.setSeleccionCliente(new SeleccionClienteCotizacion(
+                request.contactoId(), request.direccionId(), null, null, null, null));
         return cotizacion;
     }
 
@@ -35,6 +38,8 @@ public final class CotizacionMapper {
         }
         detalle.setDescripcion(request.descripcion());
         detalle.setCantidad(request.cantidad());
+        detalle.setCantidadEquipos(request.cantidadEquipos() == null ? null : request.cantidadEquipos().intValueExact());
+        detalle.setDiasAlquiler(request.diasAlquiler() == null ? null : request.diasAlquiler().intValueExact());
         detalle.setPrecioUnitario(request.precioUnitario());
         detalle.setTipoDescuento(request.tipoDescuento());
         detalle.setValorDescuento(request.valorDescuento());
@@ -42,21 +47,19 @@ public final class CotizacionMapper {
     }
 
     public static CotizacionResponseDTO toResponse(Cotizacion cotizacion) {
-        OportunidadComercial oportunidad = cotizacion.getOportunidad();
-        Cliente cliente = oportunidad.getCliente();
-        var clienteDTO = new CotizacionResponseDTO.ClienteDTO(
-                cliente.getId(), cliente.getRuc(), cliente.getRazonSocial(),
-                cliente.getNombreContacto(), cliente.getTelefono(), cliente.getCorreo(),
-                cliente.getDireccion(), cliente.getActivo());
-        var oportunidadDTO = new CotizacionResponseDTO.OportunidadDTO(
-                oportunidad.getId(), oportunidad.getTitulo(), oportunidad.getDescripcion(),
-                oportunidad.getCanalOrigen(), oportunidad.getEtapa(), oportunidad.getFechaCreacion(),
-                oportunidad.getObservaciones(), clienteDTO);
+        Cliente cliente = cotizacion.getCliente();
+        var datos = cotizacion.datosClienteDocumento();
+        var seleccion = cotizacion.getSeleccionCliente();
+        var clienteDto = new ClienteResponseDTO(cliente.getId(), datos.ruc(), datos.razonSocial(),
+                datos.nombreContacto(), datos.telefono(), datos.correo(), datos.direccion(), cliente.getActivo(), null, null);
         return new CotizacionResponseDTO(
                 cotizacion.getId(), cotizacion.getCodigo(), cotizacion.getFechaEmision(),
                 cotizacion.getFechaVencimiento(), cotizacion.getVigenciaDias(),
-                cotizacion.getAlcanceServicio(), cotizacion.getEstado(), cotizacion.getSubtotal(),
-                cotizacion.getIgv(), cotizacion.getTotal(), oportunidadDTO);
+                cotizacion.getAsunto(), cotizacion.getAlcanceServicio(), cotizacion.getComentarioInterno(),
+                cotizacion.getEstado(), cotizacion.getSubtotal(),
+                cotizacion.getIgv(), cotizacion.getTotal(), clienteDto, cotizacion.tieneEmisionArchivada(),
+                seleccion == null ? null : seleccion.contactoId(), seleccion == null ? null : seleccion.direccionId(),
+                cotizacion.isPdfAdjunto(), cotizacion.getReferenciaPdf(), cotizacion.getNombrePdf());
     }
 
     public static DetalleCotizacionResponseDTO toResponse(DetalleCotizacion detalle) {
@@ -70,7 +73,8 @@ public final class CotizacionMapper {
                 producto.getPrecioReferencial(), producto.getActivo());
         return new DetalleCotizacionResponseDTO(
                 detalle.getId(), detalle.getDescripcion(), detalle.getCantidad(),
-                detalle.getPrecioUnitario(), detalle.getTipoDescuento(), detalle.getValorDescuento(),
+                detalle.getPrecioUnitario(), detalle.getCantidadEquipos(),
+                detalle.getDiasAlquiler(), detalle.getTipoDescuento(), detalle.getValorDescuento(),
                 detalle.getDescuentoUnitario(), detalle.getDescuentoTotal(), detalle.getSubtotal(),
                 toResponse(detalle.getCotizacion()), servicioDTO, productoDTO);
     }

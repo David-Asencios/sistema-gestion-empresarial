@@ -76,11 +76,16 @@ class Seguridad {
                         .requestMatchers(HttpMethod.POST, "/api/auth/login").permitAll()
                         .requestMatchers("/error").permitAll()
                         .requestMatchers("/api/usuarios", "/api/usuarios/**").hasRole("ADMINISTRADOR")
-                        .requestMatchers(HttpMethod.DELETE, "/api/clientes/**", "/api/oportunidades/**").hasRole("ADMINISTRADOR")
+                        .requestMatchers(HttpMethod.DELETE, "/api/clientes/**").hasRole("ADMINISTRADOR")
                         .requestMatchers(HttpMethod.GET, "/api/servicios/**", "/api/productos/**").hasAnyRole("ADMINISTRADOR", "COMERCIAL")
                         .requestMatchers("/api/servicios/**", "/api/productos/**").hasRole("ADMINISTRADOR")
-                        .requestMatchers("/api/auth/**", "/api/clientes/**", "/api/oportunidades/**",
-                                "/api/cotizaciones/**", "/api/detalles-cotizacion/**").hasAnyRole("ADMINISTRADOR", "COMERCIAL")
+                        .requestMatchers(HttpMethod.GET, "/api/plantillas-alcance").hasAnyRole("ADMINISTRADOR", "COMERCIAL")
+                        .requestMatchers("/api/plantillas-alcance", "/api/plantillas-alcance/**").hasRole("ADMINISTRADOR")
+                        .requestMatchers(HttpMethod.GET, "/api/alquileres/equipos").hasAnyRole("ADMINISTRADOR", "COMERCIAL")
+                        .requestMatchers("/api/alquileres/equipos", "/api/alquileres/equipos/**").hasRole("ADMINISTRADOR")
+                        .requestMatchers("/api/auth/**", "/api/clientes/**",
+                                "/api/cotizaciones/**", "/api/detalles-cotizacion/**",
+                                "/api/alquileres", "/api/alquileres/**").hasAnyRole("ADMINISTRADOR", "COMERCIAL")
                         .anyRequest().denyAll());
         return http.build();
     }

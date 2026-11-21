@@ -2,12 +2,12 @@
 
 ## Archivos
 
-- `flujo-comercial.postman_collection.json`: colección v2.1 con 45 solicitudes y scripts de verificación.
+- `flujo-comercial.postman_collection.json`: colección v2.1 con solicitudes y scripts de verificación.
 - `local.postman_environment.json`: entorno local con `baseUrl=http://localhost:8080`.
 
 La colección no contiene credenciales ni IDs fijos de la base del proyecto.
 
-Los requests de clientes y oportunidades mantienen el mismo JSON tras incorporar
+Los requests de clientes mantienen el mismo JSON tras incorporar
 DTO. Consultar [el contrato de entrada y salida](../docs/dto-clientes-oportunidades.md)
 para los campos editables, valores predeterminados y errores por campo. No enviar
 IDs de creación ni fechas de creación: el servidor los administra.
@@ -19,7 +19,7 @@ dos decimales; un valor inválido devuelve HTTP 400. Ver
 
 ## Ejecución manual
 
-1. Arrancar el backend con MySQL y las migraciones 001 y 002 ya aplicadas.
+1. Usar el perfil de prueba y la base H2 indicados en la sección Newman.
 2. Importar ambos archivos en Postman y seleccionar el entorno **Gestión Comercial - Local**.
 3. Ejecutar la colección completa en el Collection Runner, en su orden original, con una iteración.
 4. Revisar los resultados de los tests. Si una solicitud falla, corregir la causa y reiniciar
@@ -29,7 +29,7 @@ Los scripts capturan los IDs y el código comercial de las respuestas en variabl
 Las referencias usan esos valores en cada solicitud posterior. No ejecutar una carpeta aislada
 sin haber preparado sus dependencias.
 
-La primera ejecución genera un cliente, una oportunidad, un servicio, un producto,
+La primera ejecución genera un cliente, un servicio, un producto,
 tres cotizaciones y cuatro detalles. Cada nueva ejecución genera otro conjunto de datos
 identificado por `runId`. No se eliminan los registros al finalizar: las cotizaciones aceptadas
 y rechazadas se conservan según las reglas del sistema. Usar una base de desarrollo.
@@ -38,7 +38,7 @@ y rechazadas se conservan según las reglas del sistema. Usar una base de desarr
 
 | Recorrido | Resultado esperado |
 |---|---|
-| Cliente → oportunidad → catálogos → cotización | IDs válidos, código COT y borrador con vigencia de 15 días. |
+| Cliente → catálogos → cotización | IDs válidos, código COT y borrador con vigencia de 15 días. |
 | Envío sin detalles | HTTP 400. |
 | Alquiler: 7 × 180, descuento de 30 por unidad | Descuento 210 e importe 1,050 soles. |
 | Producto: 2 × 250, descuento del 10 % | Descuento 50 e importe 450 soles. |
@@ -52,10 +52,8 @@ y rechazadas se conservan según las reglas del sistema. Usar una base de desarr
 | Borrador creado hace 45 días con vigencia de 15 | No puede enviarse; conserva BORRADOR. |
 | Intento de marcar VENCIDA una cotización vigente | HTTP 400. |
 | Buscar cliente por texto y estado activo | Una página con el cliente de la ejecución y metadatos. |
-| Buscar oportunidades por texto, cliente, etapa y canal | Una página con la oportunidad de la ejecución y su cliente. |
 | Consultar una página fuera del resultado | HTTP 200, contenido vacío y total conservado. |
-| Consultar una etapa desconocida | HTTP 400 controlado. |
-| Cotizaciones por código, cliente, oportunidad y estado | Devuelve la cotización aceptada de la ejecución. |
+| Cotizaciones por código, cliente y estado | Devuelve la cotización aceptada de la ejecución. |
 | Rango de emisión con ambos extremos iguales | Incluye la cotización emitida en esa fecha. |
 | Página de cotizaciones sin contenido | HTTP 200, total filtrado conservado. |
 | Fecha inexistente o rango invertido | HTTP 400 controlado. |
@@ -112,5 +110,5 @@ Los tests usan las funciones documentadas
 El 4 de noviembre de 2026 se ejecutó la suite con `-Drun.postman=true` tras
 incorporar los DTO y las búsquedas paginadas de los cinco módulos:
 248 pruebas correctas, cero fallos y una comprobación opcional de MySQL omitida.
-La colección ejecutó las 45 solicitudes y 102 aserciones sin errores sobre el servidor
+La colección ejecutó las solicitudes y 102 aserciones sin errores sobre el servidor
 HTTP de pruebas y H2 en memoria. No se escribieron registros en MySQL durante esta verificación.

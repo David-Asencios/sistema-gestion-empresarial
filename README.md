@@ -1,6 +1,6 @@
 # Sistema de Gestión Comercial App
 
-Aplicación local para gestionar clientes, oportunidades, productos, servicios y cotizaciones. Usa Java 21, Spring Boot, Spring Security, MySQL 8 y Angular 21. El backend escucha en el puerto 8081 y la interfaz en el 4201.
+Aplicación local para gestionar clientes, productos, servicios y cotizaciones. Usa Java 21, Spring Boot, Spring Security, MySQL 8 y Angular 21. El backend escucha en el puerto 8081 y la interfaz en el 4201.
 
 ## Primer arranque en Windows
 
@@ -51,13 +51,15 @@ Abre [la aplicación local](http://127.0.0.1:4201). Usa la cuenta `admin` y camb
 
 1. Como **Administrador**, crea un producto o servicio y una cuenta **Comercial** desde Usuarios.
 2. Ingresa con la cuenta Comercial y cambia su contraseña temporal.
-3. Registra un cliente y crea una oportunidad asociada.
-4. Crea una cotización desde esa oportunidad. Agrega los ítems y descuentos que correspondan.
+3. Registra un cliente o elige uno activo.
+4. Crea una cotización para ese cliente. Puedes añadir un asunto y los ítems y descuentos que correspondan.
 5. Descarga el PDF y registra el envío. Registra después la respuesta del cliente.
 
-La cartera es compartida. Comercial puede gestionar clientes, oportunidades y cotizaciones, y consultar los catálogos. Administrador también puede mantener catálogos, gestionar cuentas y eliminar clientes u oportunidades cuando las reglas del negocio lo permiten.
+Alcances y consideraciones aparece en el PDF. El comentario interno se guarda por separado y se puede editar después del envío. Administrador y Comercial lo pueden consultar dentro de la aplicación.
 
-El panel inicial muestra los totales de clientes, oportunidades y cotizaciones, junto con las cotizaciones recientes.
+La cartera es compartida. Comercial puede gestionar clientes y cotizaciones, y consultar los catálogos. Administrador también puede mantener catálogos, gestionar cuentas y eliminar clientes sin cotizaciones cuando las reglas del negocio lo permiten.
+
+El panel inicial muestra los totales de clientes y cotizaciones, junto con las cotizaciones recientes.
 
 Las sesiones se guardan en MySQL. Caducan a los 30 minutos sin actividad o a las 8 horas desde el inicio. Puedes cerrar solo la sesión actual o todas las de tu cuenta. El cambio de contraseña, la desactivación y el cambio de rol revocan las sesiones afectadas. El límite de intentos se mantiene en memoria del proceso local.
 

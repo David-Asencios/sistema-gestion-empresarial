@@ -5,6 +5,7 @@ import java.math.BigDecimal;
 
 public record DetalleCotizacionResponseDTO(
         Long id, String descripcion, BigDecimal cantidad, BigDecimal precioUnitario,
+        Integer cantidadEquipos, Integer diasAlquiler,
         TipoDescuento tipoDescuento, BigDecimal valorDescuento,
         BigDecimal descuentoUnitario, BigDecimal descuentoTotal, BigDecimal subtotal,
         CotizacionResponseDTO cotizacion, ConceptoDTO servicio, ConceptoDTO producto) {

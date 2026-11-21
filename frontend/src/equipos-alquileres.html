@@ -1,0 +1,219 @@
+<div class="encabezado">
+  <div><h1 id="titulo-listado" tabindex="-1">Equipos y alquileres</h1>
+    @if (cotizacionId() !== null && items[0]; as item) { <p>{{ item.codigo }} · {{ item.cliente }}</p> }
+  </div>
+  @if (cotizacionId() !== null) {
+    <button mat-button type="button" (click)="abrirCotizacion.emit(cotizacionId()!)" [disabled]="ocupado">Volver a cotización</button>
+  }
+</div>
+<nav class="acciones vistas-cotizacion" aria-label="Equipos y alquileres">
+  <button mat-stroked-button type="button" [attr.aria-pressed]="vista === 'equipos'" (click)="cambiarVista('equipos')" [disabled]="ocupado">Equipos</button>
+  <button mat-stroked-button type="button" [attr.aria-pressed]="vista === 'alquileres'" (click)="cambiarVista('alquileres')" [disabled]="ocupado">Alquileres</button>
+</nav>
+
+@if (error && !movimiento) { <div class="error" role="alert">{{ error }}</div> }
+@if (mensaje) { <div class="aviso" role="status">{{ mensaje }}</div> }
+
+@if (ficha; as equipo) {
+  <form class="panel editor-alquiler" #formEquipo="ngForm" (ngSubmit)="guardarEquipo()">
+    <h2 id="editor-alquiler" tabindex="-1">{{ equipo.id === null ? 'Registrar equipo' : 'Editar equipo' }}</h2>
+    <div class="campos">
+      <label>Código interno<input name="codigo" [(ngModel)]="equipo.datos.codigo" required maxlength="30"></label>
+      <label>Número de serie<input name="serie" [(ngModel)]="equipo.datos.serie" maxlength="60"></label>
+      <label>Nombre del equipo<input name="nombre" [(ngModel)]="equipo.datos.nombre" required maxlength="100"></label>
+      <label>Calibración vigente hasta<input name="calibracion" type="date" [(ngModel)]="equipo.datos.calibracionHasta"></label>
+      <label class="check"><input name="apto" type="checkbox" [(ngModel)]="equipo.datos.apto" [disabled]="equipo.alquilado"> Apto para entregar</label>
+      @if (!equipo.datos.apto) {
+        <label class="ancho">Motivo del bloqueo<textarea name="motivo" [(ngModel)]="equipo.datos.motivoBloqueo" rows="2" required maxlength="1000"></textarea></label>
+      }
+    </div>
+    <div class="acciones">
+      <button mat-flat-button type="submit" [disabled]="ocupado || formEquipo.invalid">Guardar equipo</button>
+      <button mat-button type="button" (click)="cerrarEditor()" [disabled]="ocupado">Cancelar</button>
+    </div>
+  </form>
+}
+
+@if (plan; as p) {
+  <form class="panel editor-alquiler" #formPlan="ngForm" (ngSubmit)="guardarPlan()">
+    <h2 id="editor-alquiler" tabindex="-1">{{ p.unidadId === null ? 'Programar alquiler' : 'Reprogramar o cambiar equipo' }}</h2>
+    <p><strong>{{ p.descripcion }}</strong> @if (p.dias !== null) { · {{ p.dias }} {{ p.dias === 1 ? 'día cotizado' : 'días cotizados' }} }</p>
+    <div class="campos">
+      <label>Entrega prevista (Lima)
+        <input name="entrega" type="datetime-local" [ngModel]="p.entrega" (ngModelChange)="cambiarEntrega($event)" [disabled]="ocupado" required>
+      </label>
+      <label>Devolución prevista (Lima)
+        <input name="devolucion" type="datetime-local" [ngModel]="p.devolucion" (ngModelChange)="cambiarDevolucion($event)" [disabled]="ocupado" required>
+      </label>
+    </div>
+    @if (p.entrega && p.devolucion && p.devolucion <= p.entrega) {
+      <p role="status">La devolución debe ser posterior a la entrega.</p>
+    }
+    @if (buscandoEquipos) { <p role="status">Buscando equipos disponibles…</p> }
+    @if (errorDisponibilidad) {
+      <p role="alert">{{ errorDisponibilidad }}
+        <button mat-button type="button" (click)="buscarDisponibles()">Reintentar</button>
+      </p>
+    }
+    @if (disponibilidadConsultada) {
+      <fieldset>
+        <legend>Equipos disponibles para las fechas elegidas</legend>
+        @if (candidatos.length) {
+          <label>Buscar por nombre, código o serie
+            <input type="search" name="filtroEquipos" [(ngModel)]="filtroEquipos">
+          </label>
+          @if (p.unidadId === null) { <p>Seleccionados {{ p.equipos.length }} de {{ p.maximo }} por asignar</p> }
+        }
+        @for (candidato of candidatosFiltrados; track candidato.id) {
+          <label class="check">
+            <input type="checkbox" [checked]="p.equipos.includes(candidato.id)"
+              (change)="seleccionarEquipo(candidato.id, $any($event.target).checked)"
+              [disabled]="ocupado || (p.unidadId === null && !p.equipos.includes(candidato.id) && p.equipos.length >= p.maximo)">
+            {{ candidato.codigo }} · {{ candidato.nombre }} @if (candidato.serie) { · {{ candidato.serie }} }
+            @if (candidato.estado === 'ALQUILADO') { · Alquilado actualmente }
+          </label>
+        } @empty {
+          <p>{{ candidatos.length ? 'Ningún equipo coincide con la búsqueda.' : 'No hay equipos aptos y libres para estas fechas.' }}</p>
+        }
+      </fieldset>
+    }
+    <div class="acciones">
+      <button mat-flat-button type="submit" [disabled]="ocupado || formPlan.invalid || !disponibilidadConsultada || !p.equipos.length">Guardar programación</button>
+      <button mat-button type="button" (click)="cerrarEditor()" [disabled]="ocupado">Cancelar</button>
+    </div>
+  </form>
+}
+
+<ng-template #dialogoMovimiento>
+  @if (movimiento; as m) {
+    <h2 mat-dialog-title id="titulo-movimiento-alquiler">{{ m.tipo === 'entrega' ? 'Registrar entrega' : 'Registrar devolución' }}</h2>
+    <form #formMovimiento="ngForm" (ngSubmit)="guardarMovimiento()">
+      <mat-dialog-content class="editor-alquiler">
+        <p><strong>{{ m.unidad.equipo }}</strong> · {{ m.unidad.cliente }} · {{ m.unidad.cotizacion }}</p>
+        @if (error) { <div class="error" role="alert">{{ error }}</div> }
+        @if (m.tipo === 'entrega') {
+          <label>Recibido por
+            <input name="recibidoPor" [(ngModel)]="m.recibidoPor" [disabled]="ocupado" required maxlength="100">
+          </label>
+        } @else {
+          <label>Condición después de la revisión
+            <select name="apto" [(ngModel)]="m.apto" [disabled]="ocupado">
+              <option [ngValue]="true">Apto</option>
+              <option [ngValue]="false">Bloqueado por falla</option>
+            </select>
+          </label>
+          <label>{{ m.apto ? 'Observación (opcional)' : 'Motivo del bloqueo' }}
+            <textarea name="observacion" [(ngModel)]="m.observacion" [disabled]="ocupado" rows="3" [required]="!m.apto" maxlength="1000"></textarea>
+          </label>
+        }
+      </mat-dialog-content>
+      <mat-dialog-actions align="end">
+        <button mat-button type="button" (click)="cerrarEditor()" [disabled]="ocupado">Cancelar</button>
+        <button mat-flat-button type="submit"
+          [disabled]="ocupado || formMovimiento.invalid || (m.tipo === 'entrega' ? !m.recibidoPor.trim() : (!m.apto && !m.observacion.trim()))">
+          {{ ocupado ? 'Guardando…' : m.tipo === 'entrega' ? 'Confirmar entrega' : 'Confirmar devolución' }}
+        </button>
+      </mat-dialog-actions>
+    </form>
+  }
+</ng-template>
+
+@if (vista === 'equipos') {
+  <section class="panel" aria-label="Registro de equipos">
+    @if (admin()) {
+      <button mat-flat-button type="button" (click)="editarEquipo()" [disabled]="ocupado">Registrar equipo</button>
+    }
+    @if (equipos.length) {
+      <div class="tabla"><table aria-label="Equipos registrados">
+        <thead><tr><th scope="col">Equipo</th><th scope="col">Serie</th><th scope="col">Estado</th>
+          <th scope="col">Condición</th><th scope="col">Próximo alquiler</th><th scope="col">Calibración hasta</th>@if (admin()) { <th scope="col">Acción</th> }</tr></thead>
+        <tbody>
+          @for (e of equipos; track e.id) {
+            <tr><td><strong>{{ e.codigo }}</strong><p>{{ e.nombre }}</p></td><td>{{ e.serie || '—' }}</td>
+              <td><span class="estado" [attr.data-estado]="e.estado === 'ALQUILADO' ? 'ENVIADA' : 'ACTIVO'">
+                {{ e.estado === 'ALQUILADO' ? 'Alquilado' : 'Disponible' }}
+              </span></td>
+              <td>{{ e.apto ? 'Apto' : 'Bloqueado' }} @if (!e.apto) { <p>{{ e.motivoBloqueo }}</p> }</td>
+              <td>{{ (e.proximaEntrega | date:'dd/MM/yyyy HH:mm') || '—' }} @if (e.proximoCliente) { <p>{{ e.proximoCliente }}</p> }</td>
+              <td>{{ (e.calibracionHasta | date:'dd/MM/yyyy') || '—' }}</td>
+              @if (admin()) { <td><button mat-button type="button" (click)="editarEquipo(e)" [disabled]="ocupado">Editar</button></td> }
+            </tr>
+          }
+        </tbody>
+      </table></div>
+    } @else {
+      <p class="vacio" role="status">{{ ocupado ? 'Cargando…' : 'Todavía no hay equipos registrados.' }}</p>
+    }
+  </section>
+} @else {
+  @if (items.length) {
+    <section class="panel editor-alquiler">
+      <h2>Ítems de alquiler de la cotización</h2>
+      <ul class="lista-seguimiento">
+        @for (item of items; track item.id) {
+          <li><div><strong>{{ item.descripcion }}</strong><p>{{ item.cantidad }} {{ item.cantidad === 1 ? 'equipo' : 'equipos' }} · {{ item.dias }} {{ item.dias === 1 ? 'día' : 'días' }} · {{ item.asignadas }} de {{ item.cantidad }} asignados</p></div>
+            @if (item.asignadas < item.cantidad) {
+              <button mat-flat-button type="button" (click)="abrirPlanParaItem(item)" [disabled]="ocupado">Programar alquiler</button>
+            }
+          </li>
+        }
+      </ul>
+    </section>
+  }
+  <section class="panel">
+    <form class="filtros"><label>Filtrar movimientos
+      <select name="filtroAlquiler" [ngModel]="filtro" (ngModelChange)="filtrar($event)" [disabled]="ocupado">
+        <option value="">Todos</option>
+        @for (estado of estadosLista; track estado) { <option [value]="estado">{{ estados[estado] }}</option> }
+      </select>
+    </label></form>
+    @if (unidades.length) {
+      <div class="tabla"><table aria-label="Agenda de alquileres">
+        <thead><tr><th scope="col">Equipo y cliente</th><th scope="col">Entrega</th><th scope="col">Devolución</th>
+          <th scope="col">Estado</th><th scope="col">Acciones</th></tr></thead>
+        <tbody>
+          @for (u of unidades; track u.id) {
+            <tr>
+              <td><strong>{{ u.equipo }}</strong> @if (u.serie) { · {{ u.serie }} }
+                <p>{{ u.cliente }} · {{ u.descripcion }}</p><button mat-button type="button" (click)="abrirCotizacion.emit(u.cotizacionId)" [disabled]="ocupado">{{ u.cotizacion }}</button></td>
+              <td>
+                @if (u.estado === 'CANCELADA') { <strong>Programación cancelada</strong> }
+                @else if (u.entregaReal) {
+                  {{ u.entregaReal | date:'dd/MM/yyyy HH:mm' }} <p>Recibió {{ u.recibidoPor }}</p>
+                } @else { Prevista {{ u.entregaPrevista | date:'dd/MM/yyyy HH:mm' }} }
+              </td>
+              <td>
+                @if (u.devolucionReal) {
+                  {{ u.devolucionReal | date:'dd/MM/yyyy HH:mm' }}
+                  <p>{{ u.devueltoApto ? 'Devuelto apto' : 'Devuelto con falla' }}</p>
+                  @if (u.observacion) { <p>{{ u.observacion }}</p> }
+                } @else if (u.estado !== 'CANCELADA') { Prevista {{ u.devolucionPrevista | date:'dd/MM/yyyy HH:mm' }} }
+                @else { — }
+              </td>
+              <td><span class="estado" [attr.data-estado]="u.equipoAlquilado ? 'ENVIADA' : 'ACTIVO'">
+                {{ u.equipoAlquilado ? 'Alquilado' : 'Disponible' }}
+              </span></td>
+              <td><div class="acciones">
+                @if (u.estado === 'PROGRAMADA') {
+                  <button mat-flat-button type="button" (click)="registrar(u, 'entrega')" [disabled]="ocupado || u.equipoAlquilado">Registrar entrega</button>
+                  <button mat-button type="button" (click)="editarPlan(u)" [disabled]="ocupado">Reprogramar</button>
+                  <button mat-button class="peligro" type="button" (click)="anular(u)" [disabled]="ocupado">Cancelar programación</button>
+                  @if (u.equipoAlquilado) { <p>Espera la devolución o asigna otro equipo.</p> }
+                } @else if (u.estado === 'ENTREGADA') {
+                  <button mat-flat-button type="button" (click)="registrar(u, 'devolucion')" [disabled]="ocupado">Registrar devolución</button>
+                } @else { — }
+              </div></td>
+            </tr>
+          }
+        </tbody>
+      </table></div>
+    } @else {
+      <p class="vacio" role="status">{{ ocupado ? 'Cargando…' : cotizacionId() !== null || filtro ? 'No hay alquileres para mostrar.' : 'Registra un alquiler desde una cotización aceptada que incluya equipos y días.' }}</p>
+    }
+    @if (totalPaginas > 1) {
+      <div class="paginacion"><button mat-button type="button" (click)="filtrar(filtro, pagina - 1)" [disabled]="ocupado || pagina === 0">Anterior</button>
+        <span>Página {{ pagina + 1 }} de {{ totalPaginas }}</span>
+        <button mat-button type="button" (click)="filtrar(filtro, pagina + 1)" [disabled]="ocupado || pagina + 1 >= totalPaginas">Siguiente</button></div>
+    }
+  </section>
+}

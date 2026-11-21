@@ -12,6 +12,7 @@ import java.math.BigDecimal;
 @Entity
 @Table(name = "servicios")
 public class Servicio {
+    public enum Tipo { SERVICIO, ALQUILER }
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -32,6 +33,10 @@ public class Servicio {
 
     @Column(nullable = false)
     private Boolean activo = true;
+
+    @Enumerated(EnumType.STRING)
+    @Column(length = 12)
+    private Tipo tipo;
 
     public Servicio() {
     }
@@ -75,4 +80,8 @@ public class Servicio {
     public void setActivo(Boolean activo) {
         this.activo = activo;
     }
+
+    public Tipo getTipo() { return tipo; }
+
+    public void setTipo(Tipo tipo) { this.tipo = tipo; }
 }

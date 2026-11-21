@@ -3,7 +3,6 @@ package com.gestioncomercial.backend;
 import com.gestioncomercial.backend.entity.*;
 import com.gestioncomercial.backend.repository.ClienteRepository;
 import com.gestioncomercial.backend.repository.CotizacionRepository;
-import com.gestioncomercial.backend.repository.OportunidadComercialRepository;
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -37,53 +36,39 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class BusquedasCotizacionesIntegrationTests {
     @Autowired MockMvc mvc;
     @Autowired ClienteRepository clientes;
-    @Autowired OportunidadComercialRepository oportunidades;
     @Autowired CotizacionRepository cotizaciones;
     private Cliente alfa;
-    private OportunidadComercial primera;
-    private OportunidadComercial segunda;
     private List<Cotizacion> registros;
 
     @BeforeEach
     void preparar() {
         cotizaciones.deleteAll();
-        oportunidades.deleteAll();
         clientes.deleteAll();
         alfa = cliente("Cliente Alfa");
         Cliente beta = cliente("Cliente Beta");
-        primera = oportunidad(alfa, "Primera");
-        segunda = oportunidad(beta, "Segunda");
-        OportunidadComercial tercera = oportunidad(alfa, "Tercera");
         // Fotografía de estados históricos: no se simulan transiciones ni se usa MySQL.
         registros = List.of(
-                cotizacion("COT-00001", primera, EstadoCotizacion.BORRADOR, 1, 100),
-                cotizacion("COT-00002", primera, EstadoCotizacion.ENVIADA, 2, 100),
-                cotizacion("COT-00003", segunda, EstadoCotizacion.ACEPTADA, 3, 300),
-                cotizacion("COT-00004", tercera, EstadoCotizacion.RECHAZADA, 4, 400),
-                cotizacion("COT-00005", primera, EstadoCotizacion.VENCIDA, 5, 500),
-                cotizacion("COT-100000", primera, EstadoCotizacion.BORRADOR, 2, 100));
+                cotizacion("COT-00001", alfa, EstadoCotizacion.BORRADOR, 1, 100),
+                cotizacion("COT-00002", alfa, EstadoCotizacion.ENVIADA, 2, 100),
+                cotizacion("COT-00003", beta, EstadoCotizacion.ACEPTADA, 3, 300),
+                cotizacion("COT-00004", alfa, EstadoCotizacion.RECHAZADA, 4, 400),
+                cotizacion("COT-00005", alfa, EstadoCotizacion.VENCIDA, 5, 500),
+                cotizacion("COT-100000", alfa, EstadoCotizacion.BORRADOR, 2, 100));
     }
 
     private Cliente cliente(String nombre) {
         Cliente c = new Cliente();
         c.setRazonSocial(nombre);
+        if (nombre.equals("Cliente Alfa")) c.setRuc("20123456789");
         c.setNombreContacto("Contacto");
         return clientes.save(c);
     }
 
-    private OportunidadComercial oportunidad(Cliente cliente, String titulo) {
-        OportunidadComercial o = new OportunidadComercial();
-        o.setCliente(cliente);
-        o.setTitulo(titulo);
-        o.setCanalOrigen(CanalOrigen.WHATSAPP);
-        return oportunidades.save(o);
-    }
-
-    private Cotizacion cotizacion(String codigo, OportunidadComercial oportunidad,
+    private Cotizacion cotizacion(String codigo, Cliente cliente,
                                    EstadoCotizacion estado, int dia, int subtotal) {
         Cotizacion c = new Cotizacion();
         c.setCodigo(codigo);
-        c.setOportunidad(oportunidad);
+        c.setCliente(cliente);
         c.setEstado(estado);
         c.setFechaEmision(LocalDate.of(2026, 1, dia));
         c.setFechaVencimiento(c.getFechaEmision().plusDays(15));
@@ -97,8 +82,8 @@ class BusquedasCotizacionesIntegrationTests {
     void predeterminadosYRelacionesDisponiblesSinTransaccionDePrueba() throws Exception {
         mvc.perform(get("/api/cotizaciones/buscar")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.contenido.length()").value(6))
-                .andExpect(jsonPath("$.contenido[0].oportunidad.id").value(primera.getId()))
-                .andExpect(jsonPath("$.contenido[0].oportunidad.cliente.razonSocial").value("Cliente Alfa"))
+                .andExpect(jsonPath("$.contenido[0].cliente.id").value(alfa.getId()))
+                .andExpect(jsonPath("$.contenido[0].cliente.razonSocial").value("Cliente Alfa"))
                 .andExpect(jsonPath("$.pagina").value(0)).andExpect(jsonPath("$.tamano").value(20))
                 .andExpect(jsonPath("$.totalElementos").value(6)).andExpect(jsonPath("$.totalPaginas").value(1))
                 .andExpect(jsonPath("$.primera").value(true)).andExpect(jsonPath("$.ultima").value(true));
@@ -125,7 +110,7 @@ class BusquedasCotizacionesIntegrationTests {
         List<Long> esperados = List.of(registros.getFirst().getId(), registros.getLast().getId());
         for (int pagina = 0; pagina < 2; pagina++) {
             mvc.perform(get("/api/cotizaciones/buscar").param("codigo", "cot-")
-                            .param("clienteId", alfa.getId().toString()).param("oportunidadId", primera.getId().toString())
+                            .param("clienteId", alfa.getId().toString())
                             .param("estado", "BORRADOR").param("fechaDesde", "2026-01-01").param("fechaHasta", "2026-01-02")
                             .param("tamano", "1").param("pagina", "" + pagina))
                     .andExpect(status().isOk()).andExpect(jsonPath("$.contenido.length()").value(1))
@@ -134,16 +119,26 @@ class BusquedasCotizacionesIntegrationTests {
                     .andExpect(jsonPath("$.primera").value(pagina == 0)).andExpect(jsonPath("$.ultima").value(pagina == 1));
         }
         mvc.perform(get("/api/cotizaciones/buscar").param("clienteId", alfa.getId().toString())
-                        .param("oportunidadId", segunda.getId().toString())).andExpect(status().isOk())
+                        .param("estado", "ACEPTADA")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.totalElementos").value(0));
     }
 
     @Test
-    void filtraPorClienteYOportunidadIndividualmente() throws Exception {
+    void filtraPorCliente() throws Exception {
         mvc.perform(get("/api/cotizaciones/buscar").param("clienteId", alfa.getId().toString()))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.totalElementos").value(5));
-        mvc.perform(get("/api/cotizaciones/buscar").param("oportunidadId", primera.getId().toString()))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.totalElementos").value(4));
+    }
+
+    @Test
+    void filtraClientePorNombreORucConPaginacion() throws Exception {
+        mvc.perform(get("/api/cotizaciones/buscar").param("cliente", " ALFA ")
+                        .param("estado", "BORRADOR").param("fechaHasta", "2026-01-02").param("tamano", "1"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.totalElementos").value(2))
+                .andExpect(jsonPath("$.contenido[0].cliente.razonSocial").value("Cliente Alfa"));
+        mvc.perform(get("/api/cotizaciones/buscar").param("cliente", "3456789").param("estado", "ENVIADA"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.totalElementos").value(1));
+        mvc.perform(get("/api/cotizaciones/buscar").param("cliente", "%"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.totalElementos").value(0));
     }
 
     @ParameterizedTest
@@ -190,7 +185,7 @@ class BusquedasCotizacionesIntegrationTests {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"clienteId", "oportunidadId"})
+    @ValueSource(strings = {"clienteId"})
     void referenciaInexistenteDevuelvePaginaVacia(String campo) throws Exception {
         mvc.perform(get("/api/cotizaciones/buscar").param(campo, "999999999")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.contenido").isEmpty()).andExpect(jsonPath("$.totalElementos").value(0))
@@ -208,10 +203,9 @@ class BusquedasCotizacionesIntegrationTests {
         return Stream.of(
                 Arguments.of("pagina", "-1"), Arguments.of("pagina", "abc"), Arguments.of("pagina", "2147483648"),
                 Arguments.of("pagina", "2147483647"), Arguments.of("tamano", "0"), Arguments.of("tamano", "101"),
-                Arguments.of("orden", "oportunidad.cliente.ruc"), Arguments.of("direccion", "lateral"),
+                Arguments.of("orden", "cliente.ruc"), Arguments.of("direccion", "lateral"),
                 Arguments.of("codigo", "a".repeat(201)), Arguments.of("estado", "INVALIDO"),
                 Arguments.of("clienteId", "0"), Arguments.of("clienteId", "-1"), Arguments.of("clienteId", "abc"),
-                Arguments.of("oportunidadId", "0"), Arguments.of("oportunidadId", "-1"), Arguments.of("oportunidadId", "abc"),
                 Arguments.of("fechaDesde", "31/01/2026"), Arguments.of("fechaHasta", "2026-02-30"),
                 Arguments.of("fechaDesde", "invalida"));
     }

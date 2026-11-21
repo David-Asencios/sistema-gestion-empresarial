@@ -1,5 +1,6 @@
 package com.gestioncomercial.backend.dto;
 
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
 
 /** Campos editables del contrato HTTP; los valores iniciales se aplican si se omiten. */
@@ -10,11 +11,20 @@ public class ClienteRequestDTO {
     @NotBlank @Size(max = 100)
     private String razonSocial;
 
+    @Size(max = 100)
+    private String nombreComercial;
+
     @NotBlank @Size(max = 100)
     private String nombreContacto;
 
     @Size(max = 9)
     private String telefono;
+
+    @Size(max = 9)
+    private String telefonoAlternativo;
+
+    @Valid
+    private ClienteOpcionesDTO opciones;
 
     @Email @Size(max = 100)
     private String correo;
@@ -28,6 +38,8 @@ public class ClienteRequestDTO {
     public String getRuc() { return ruc; }
     public void setRuc(String ruc) { this.ruc = ruc; }
 
+    public String getNombreComercial() { return nombreComercial; }
+    public void setNombreComercial(String nombreComercial) { this.nombreComercial = nombreComercial; }
     public String getRazonSocial() { return razonSocial; }
     public void setRazonSocial(String razonSocial) { this.razonSocial = razonSocial; }
 
@@ -36,6 +48,12 @@ public class ClienteRequestDTO {
 
     public String getTelefono() { return telefono; }
     public void setTelefono(String telefono) { this.telefono = telefono; }
+
+    public String getTelefonoAlternativo() { return telefonoAlternativo; }
+    public void setTelefonoAlternativo(String telefonoAlternativo) { this.telefonoAlternativo = telefonoAlternativo; }
+
+    public ClienteOpcionesDTO getOpciones() { return opciones; }
+    public void setOpciones(ClienteOpcionesDTO opciones) { this.opciones = opciones; }
 
     public String getCorreo() { return correo; }
     public void setCorreo(String correo) { this.correo = correo; }

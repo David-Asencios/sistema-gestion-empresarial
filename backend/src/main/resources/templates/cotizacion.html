@@ -10,10 +10,11 @@
 
         @page {
             size: A4;
-            margin: 28px 30px 88px 30px;
+            margin: 27px 30px 42px 30px;
 
             @bottom-center {
                 content: element(footer);
+                vertical-align: bottom;
             }
         }
 
@@ -24,7 +25,7 @@
         body {
             font-family: Helvetica, Arial, sans-serif;
             font-size: 10px;
-            color: #263442;
+            color: #000000;
             margin: 0;
         }
 
@@ -38,7 +39,8 @@
 
         .header {
             width: 100%;
-            margin-bottom: 12px;
+            table-layout: fixed;
+            margin-bottom: 15px;
         }
 
         .header td {
@@ -46,10 +48,9 @@
         }
 
         .logo-cell {
-            width: 22%;
+            width: 15%;
             text-align: center;
-            border-right: 3px solid #000000;
-            padding: 8px;
+            padding-left: 14px;
         }
 
         .logo-image {
@@ -60,44 +61,45 @@
         }
 
         .logo-text {
-            color: #174A78;
+            color: #000000;
             font-size: 21px;
             font-weight: bold;
             line-height: 1.1;
         }
 
         .logo-subtext {
-            color: #174A78;
+            color: #000000;
             font-size: 11px;
             font-weight: bold;
         }
 
         .company-cell {
-            width: 48%;
-            padding: 5px 12px;
+            width: 61%;
+            text-align: center;
+            padding: 4px 10px;
         }
 
         .company-name {
-            color: #174A78;
-            font-size: 12px;
+            color: #000000;
+            font-size: 15px;
             font-weight: bold;
             line-height: 1.35;
         }
 
         .company-details {
-            font-size: 9px;
-            line-height: 1.6;
-            color: #354454;
+            margin-top: 5px;
+            font-size: 11px;
+            line-height: 1.5;
+            color: #000000;
         }
 
         .quote-cell {
-            width: 30%;
-            padding-left: 8px;
+            width: 24%;
         }
 
         .quote-heading {
-            background-color: #174A78;
-            color: #FFFFFF;
+            background-color: #B3B8BE;
+            color: #000000;
             text-align: center;
             font-size: 15px;
             font-weight: bold;
@@ -121,8 +123,7 @@
             width: 50%;
             font-weight: bold;
             text-align: center;
-            background-color: #EDF3F8;
-            color: #174A78;
+            color: #000000;
         }
 
         .quote-info .quote-value {
@@ -130,18 +131,12 @@
             font-weight: bold;
         }
 
-        .blue-line {
-            height: 3px;
-            background-color: #174A78;
-            margin: 10px 0 12px;
-        }
-
         /* TÍTULOS DE SECCIÓN */
 
         .section-title {
             page-break-after: avoid;
-            background-color: #174A78;
-            color: #FFFFFF;
+            background-color: #B3B8BE;
+            color: #000000;
             font-size: 10px;
             font-weight: bold;
             padding: 8px 10px;
@@ -166,14 +161,13 @@
         }
 
         .client-table .client-label {
-            width: 18%;
+            width: 13%;
             font-weight: bold;
-            background-color: #EDF3F8;
-            color: #174A78;
+            color: #000000;
         }
 
         .client-table .client-value {
-            width: 32%;
+            width: 37%;
         }
 
         /* DETALLE ECONÓMICO */
@@ -188,8 +182,8 @@
         }
 
         .details-table th {
-            background-color: #174A78;
-            color: #FFFFFF;
+            background-color: #B3B8BE;
+            color: #000000;
             border: 1px solid #000000;
             padding: 9px 5px;
             text-align: center;
@@ -204,15 +198,14 @@
             vertical-align: middle;
         }
 
-        .details-table tbody tr:nth-child(even) {
-            background-color: #F4F7FA;
+        .details-table td.center,
+        .details-table td.right {
+            padding-left: 4px;
+            padding-right: 4px;
+            white-space: nowrap;
         }
 
         .details-table tr {
-            page-break-inside: avoid;
-        }
-
-        .bank-section {
             page-break-inside: avoid;
         }
 
@@ -228,21 +221,20 @@
 
         .totals {
             page-break-inside: avoid;
-            width: 48%;
-            margin-left: auto;
-            margin-top: 10px;
+            width: 100%;
             border-collapse: collapse;
         }
 
         .totals td {
             border: 1px solid #000000;
-            padding: 7px 8px;
-            font-size: 10px;
+            height: 24px;
+            padding: 0 7px;
+            font-size: 9px;
+            vertical-align: middle;
         }
 
         .totals .total-label {
-            background-color: #EDF3F8;
-            color: #174A78;
+            color: #000000;
             font-weight: bold;
             width: 55%;
         }
@@ -253,77 +245,79 @@
         }
 
         .totals .grand-total td {
-            background-color: #174A78;
-            color: #FFFFFF;
+            background-color: #B3B8BE;
+            color: #000000;
             font-weight: bold;
-            font-size: 11px;
-            padding: 9px 8px;
         }
 
         /* ALCANCES Y CONSIDERACIONES */
 
-        .scope-box {
+        .scope-text {
             page-break-inside: auto;
             word-wrap: break-word;
+            margin-top: 12px;
             border: 1px solid #000000;
-            padding: 9px 12px;
+            padding: 6px 9px;
             font-size: 10px;
-            line-height: 1.6;
-            min-height: 45px;
+            line-height: 1.38;
+        }
+
+        .scope-text p, .scope-text div {
+            margin: 0;
+            orphans: 2;
+            widows: 2;
+        }
+
+        .scope-text ul, .scope-text ol {
+            margin: 3px 0;
+            padding-left: 20px;
+            list-style-position: outside;
+        }
+
+        .scope-text li {
+            margin: 0;
+            orphans: 2;
+            widows: 2;
         }
 
         .scope-paragraph {
             margin: 0;
-            min-height: 16px;
             orphans: 2;
             widows: 2;
         }
 
         /* DATOS BANCARIOS */
 
-        .bank-table {
-            width: 100%;
-            border-collapse: collapse;
-            table-layout: fixed;
-        }
+        .payment-summary { table-layout: fixed; margin-top: 11px; page-break-inside: avoid; }
+        .payment-summary > tbody > tr > td { vertical-align: top; }
+        .payment-bank { width: 62%; padding: 0 9px 0 0; }
+        .payment-totals { width: 38%; padding: 0; }
 
-        .bank-table th {
-            background-color: #EDF3F8;
-            color: #174A78;
+        .bank-table { table-layout: fixed; font-size: 9px; line-height: 1.18; }
+        .bank-table th, .bank-table td {
             border: 1px solid #000000;
-            padding: 7px 4px;
-            font-size: 9px;
-            text-align: center;
+            padding: 3px 5px;
+            text-align: left;
             vertical-align: middle;
         }
-
-        .bank-table td {
-            border: 1px solid #000000;
-            padding: 7px 4px;
-            font-size: 9px;
-            text-align: center;
-            vertical-align: middle;
-        }
-
-        .bank-holder {
-            text-align: center;
-            font-weight: bold;
-            padding: 8px;
-            border: 1px solid #000000;
-            font-size: 9px;
-            color: #174A78;
-        }
+        .bank-table th { font-weight: bold; }
+        .bank-table .bank-title { background-color: #B3B8BE; }
+        .bank-table .bank-title { padding: 4px 5px; }
+        .bank-table .bank-number { text-align: center; white-space: nowrap; }
+        .bank-table .bank-meta, .bank-table .bank-holder { font-size: 8px; }
+        .bank-table .bank-holder { height: 31px; }
 
         /* CIERRE Y FIRMA */
 
         .closing {
-            margin-top: 22px;
+            margin-top: 14px;
+            page-break-inside: avoid;
             font-size: 10px;
             line-height: 1.6;
         }
 
         .signature {
-            color: #174A78;
+            color: #000000;
             font-size: 15px;
             font-weight: bold;
             margin-top: 4px;
@@ -334,27 +328,13 @@
         .footer {
             position: running(footer);
             width: 100%;
-            height: 43px;
-            border-top: 2px solid #000000;
-            padding-top: 9px;
-            text-align: center;
-            color: #174A78;
             font-size: 9px;
-            font-weight: bold;
-            background-color: #FFFFFF;
+            color: #000000;
+            padding-bottom: 10px;
         }
 
-        .footer .separator {
-            color: #9AA9B7;
-            padding: 0 5px;
-        }
-
-        .page-counter {
-            display: block;
-            margin-top: 5px;
-            font-size: 9px;
-            color: #263442;
-        }
+        .footer td { border-top: 1px solid #000000; padding-top: 5px; }
+        .footer .page-counter { text-align: right; white-space: nowrap; }
 
         .page-current:before {
             content: counter(page);
@@ -371,12 +351,10 @@
 
 <!-- Declarar el pie antes del contenido permite repetirlo desde la primera página. -->
 <div class="footer">
-    913 637 424 / 995 691 416
-    <span class="separator">|</span>
-    comercial@incovec.com
-    <span class="separator">|</span>
-    www.incovec.com
-    <div class="page-counter">Página <span class="page-current"></span> de <span class="page-total"></span></div>
+    <table><tbody><tr>
+        <td>913 637 424 / 995 691 416 · comercial@incovec.com · www.incovec.com</td>
+        <td class="page-counter">Página <span class="page-current"></span> de <span class="page-total"></span></td>
+    </tr></tbody></table>
 </div>
 
 <!-- ENCABEZADO CORPORATIVO -->
@@ -397,11 +375,9 @@
 
             <div class="company-details">
                 RUC: 20607812200<br/>
-                Cal. Matier N.º 401, Urb. San Borja Sur,<br/>
-                San Borja, Lima, Perú<br/>
+                Cal. Matier N.º 401, Urb. San Borja Sur, San Borja, Lima, Perú<br/>
                 913 637 424 / 995 691 416<br/>
-                comercial@incovec.com<br/>
-                www.incovec.com
+                comercial@incovec.com · www.incovec.com
             </div>
         </td>
 
@@ -430,9 +406,6 @@
     </tr>
 </table>
 
-<div class="blue-line"></div>
-
-
 <!-- DATOS DEL CLIENTE -->
 
 <div class="section-title">DATOS DEL CLIENTE</div>
@@ -441,31 +414,31 @@
     <tr>
         <td class="client-label">RAZÓN SOCIAL</td>
         <td class="client-value"
-            th:text="${cotizacion.oportunidad.cliente.razonSocial}"></td>
+            th:text="${clientePdf.razonSocial}"></td>
 
         <td class="client-label">RUC</td>
         <td class="client-value"
-            th:text="${cotizacion.oportunidad.cliente.ruc}"></td>
+            th:text="${clientePdf.ruc}"></td>
     </tr>
 
     <tr>
         <td class="client-label">CONTACTO</td>
         <td class="client-value"
-            th:text="${cotizacion.oportunidad.cliente.nombreContacto}"></td>
+            th:text="${clientePdf.nombreContacto}"></td>
 
         <td class="client-label">TELÉFONO</td>
         <td class="client-value"
-            th:text="${cotizacion.oportunidad.cliente.telefono}"></td>
+            th:text="${clientePdf.telefono}"></td>
     </tr>
 
     <tr>
         <td class="client-label">CORREO</td>
         <td class="client-value"
-            th:text="${cotizacion.oportunidad.cliente.correo}"></td>
+            th:text="${clientePdf.correo}"></td>
 
         <td class="client-label">DIRECCIÓN</td>
         <td class="client-value"
-            th:text="${cotizacion.oportunidad.cliente.direccion}"></td>
+            th:text="${clientePdf.direccion}"></td>
     </tr>
 </table>
 
@@ -476,11 +449,11 @@
     <thead>
     <tr>
         <th width="6%">ÍTEM</th>
-        <th width="36%">DESCRIPCIÓN</th>
-        <th width="10%">CANTIDAD</th>
-        <th width="16%">PRECIO UNITARIO</th>
-        <th width="16%">DESCUENTO</th>
-        <th width="16%">IMPORTE</th>
+        <th width="54%">DESCRIPCIÓN</th>
+        <th width="7%">CANT.</th>
+        <th width="11%">P. UNITARIO</th>
+        <th width="10%">DESCUENTO</th>
+        <th width="12%">SUBTOTAL</th>
     </tr>
     </thead>
 
@@ -489,10 +462,14 @@
         <td class="center"
             th:text="${iterStat.count}"></td>
 
-        <td th:text="${detalle.descripcion}"></td>
+        <td>
+            <div th:text="${detalle.descripcion}"></div>
+            <div th:if="${detalle.diasAlquiler != null}"
+                 th:text="${'Alquiler por ' + detalle.diasAlquiler + (detalle.diasAlquiler == 1 ? ' día' : ' días')}"></div>
+        </td>
 
         <td class="center"
-            th:text="${detalle.cantidad}"></td>
+            th:text="${#numbers.formatDecimal(detalle.cantidadEquipos == null ? detalle.cantidad : (detalle.cantidadEquipos == 1 ? detalle.diasAlquiler : detalle.cantidadEquipos), 1, 2)}"></td>
 
         <td class="right"
             th:text="${'S/ ' + #numbers.formatDecimal(detalle.precioUnitario, 1, 2)}"></td>
@@ -507,11 +484,47 @@
 </table>
 
 
-<!-- TOTALES -->
+<!-- DATOS BANCARIOS Y TOTALES -->
 
-<table class="totals">
+<table class="payment-summary"><tbody><tr>
+    <td class="payment-bank">
+        <table class="bank-table">
+            <colgroup><col width="42%"/><col width="23%"/><col width="35%"/></colgroup>
+            <thead>
+                <tr><th class="bank-title" colspan="3">DATOS BANCARIOS</th></tr>
+                <tr>
+                    <th scope="col">Entidad bancaria</th>
+                    <th scope="col" class="bank-number">N.º de cuenta</th>
+                    <th scope="col" class="bank-number">CCI</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><strong>INTERBANK</strong><br/><span class="bank-meta">Cuenta corriente · Soles</span></td>
+                    <td class="bank-number">200-3006335975</td>
+                    <td class="bank-number">003-200-003006335975-33</td>
+                </tr>
+                <tr>
+                    <td><strong>BANCO DE LA NACIÓN</strong><br/><span class="bank-meta">Cuenta de detracciones · Soles</span></td>
+                    <td class="bank-number">00072253272</td>
+                    <td class="bank-number">00072253272</td>
+                </tr>
+                <tr><td class="bank-holder" colspan="3">Titular: INCOVEC S.A.C. · Detracción: según corresponda a la operación</td></tr>
+            </tbody>
+        </table>
+    </td>
+    <td class="payment-totals">
+        <table class="totals"><tbody>
     <tr>
         <td class="total-label">SUBTOTAL</td>
+        <td class="total-value" th:text="${'S/ ' + #numbers.formatDecimal(subtotalBruto, 1, 2)}"></td>
+    </tr>
+    <tr>
+        <td class="total-label">DESCUENTO</td>
+        <td class="total-value" th:text="${(descuentoTotal.signum() > 0 ? '- S/ ' : 'S/ ') + #numbers.formatDecimal(descuentoTotal, 1, 2)}"></td>
+    </tr>
+    <tr>
+        <td class="total-label">SUBTOTAL NETO</td>
         <td class="total-value"
             th:text="${'S/ ' + #numbers.formatDecimal(cotizacion.subtotal, 1, 2)}"></td>
     </tr>
@@ -527,60 +540,13 @@
         <td class="right"
             th:text="${'S/ ' + #numbers.formatDecimal(cotizacion.total, 1, 2)}"></td>
     </tr>
-</table>
-
+</tbody></table>
+    </td>
+</tr></tbody></table>
 
 <!-- ALCANCES Y CONSIDERACIONES -->
 
-<div class="section-title">ALCANCES Y CONSIDERACIONES</div>
-
-<div class="scope-box">
-    <p class="scope-paragraph" th:each="parrafo : ${alcanceParrafos}" th:text="${parrafo}"></p>
-</div>
-
-
-<!-- DATOS BANCARIOS -->
-
-<div class="bank-section">
-<div class="section-title">DATOS BANCARIOS</div>
-
-<table class="bank-table">
-    <thead>
-    <tr>
-        <th width="22%">ENTIDAD BANCARIA</th>
-        <th width="22%">TIPO DE CUENTA</th>
-        <th width="10%">MONEDA</th>
-        <th width="22%">N.º DE CUENTA</th>
-        <th width="24%">CCI</th>
-    </tr>
-    </thead>
-
-    <tbody>
-    <tr>
-        <td>INTERBANK</td>
-        <td>Cuenta Corriente</td>
-        <td>Soles</td>
-        <td>200-3006335975</td>
-        <td>003-200-003006335975-33</td>
-    </tr>
-
-    <tr>
-        <td>BANCO DE LA NACIÓN</td>
-        <td>Cuenta de Detracciones</td>
-        <td>Soles</td>
-        <td>00072253272</td>
-        <td>00072253272</td>
-    </tr>
-
-    <tr>
-        <td colspan="5" class="bank-holder">
-            Titular: INCOVEC S.A.C. |
-            Detracción: según corresponda a la operación
-        </td>
-    </tr>
-    </tbody>
-</table>
-
+<div class="scope-text" th:if="${!alcanceHtml.isEmpty()}" th:utext="${alcanceHtml}"></div>
 
 <!-- CIERRE Y FIRMA -->
 
@@ -593,8 +559,6 @@
     <div class="signature">
         INCOVEC S.A.C.
     </div>
-</div>
-
 </div>
 
 </body>

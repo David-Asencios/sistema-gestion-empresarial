@@ -57,6 +57,7 @@ public class DetalleCotizacionService {
         Cotizacion cotizacion = bloquearCotizacion(obtenerCotizacionId(detalle));
         validarCotizacionEditable(cotizacion);
         asignarRelaciones(detalle, cotizacion);
+        validarDatosAlquilerDelCatalogo(detalle);
 
         calcularSubtotal(detalle);
 
@@ -90,12 +91,15 @@ public class DetalleCotizacionService {
 
         detalleExistente.setDescripcion(detalle.getDescripcion());
         detalleExistente.setCantidad(detalle.getCantidad());
+        detalleExistente.setCantidadEquipos(detalle.getCantidadEquipos());
+        detalleExistente.setDiasAlquiler(detalle.getDiasAlquiler());
         detalleExistente.setPrecioUnitario(detalle.getPrecioUnitario());
         detalleExistente.setTipoDescuento(detalle.getTipoDescuento());
         detalleExistente.setValorDescuento(detalle.getValorDescuento());
         detalleExistente.setCotizacion(nuevaCotizacion);
 
         asignarRelaciones(detalleExistente, nuevaCotizacion, detalle);
+        validarDatosAlquilerDelCatalogo(detalleExistente);
         calcularSubtotal(detalleExistente);
 
         DetalleCotizacion detalleActualizado =
@@ -128,6 +132,24 @@ public class DetalleCotizacionService {
         actualizarTotales(cotizacion);
     }
 
+    private void validarDatosAlquilerDelCatalogo(DetalleCotizacion detalle) {
+        if (detalle.requiereDatosAlquiler() && detalle.getDiasAlquiler() == null) {
+            throw new IllegalArgumentException("Indica la cantidad de equipos y días para este servicio de alquiler.");
+        }
+    }
+
+    private void calcularCantidadAlquiler(DetalleCotizacion detalle) {
+        Integer equipos = detalle.getCantidadEquipos();
+        Integer dias = detalle.getDiasAlquiler();
+        if (equipos == null && dias == null) {
+            return;
+        }
+        if (equipos == null || dias == null || equipos <= 0 || dias <= 0) {
+            throw new IllegalArgumentException("El alquiler requiere una cantidad de equipos y días mayor que cero");
+        }
+        detalle.setCantidad(BigDecimal.valueOf((long) equipos * dias));
+    }
+
     private void validarDetalle(DetalleCotizacion detalle) {
         if (detalle == null) {
             throw new IllegalArgumentException(
@@ -138,6 +160,8 @@ public class DetalleCotizacionService {
                 || detalle.getDescripcion().length() > 200) {
             throw new IllegalArgumentException("La descripción es obligatoria y admite hasta 200 caracteres");
         }
+
+        calcularCantidadAlquiler(detalle);
 
         if (detalle.getCantidad() == null
                 || detalle.getCantidad().compareTo(BigDecimal.ZERO) <= 0) {
@@ -329,6 +353,9 @@ public class DetalleCotizacionService {
     }
 
     private void validarCotizacionEditable(Cotizacion cotizacion) {
+        if (cotizacion.isPdfAdjunto()) {
+            throw new IllegalArgumentException("Esta cotización utiliza un PDF adjunto. Edita sus datos desde la cotización.");
+        }
         if (cotizacion.getEstado() != EstadoCotizacion.BORRADOR) {
             throw new IllegalArgumentException(
                     "Solo se pueden modificar los detalles de cotizaciones en estado BORRADOR"

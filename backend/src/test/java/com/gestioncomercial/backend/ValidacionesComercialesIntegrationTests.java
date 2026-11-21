@@ -35,26 +35,19 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class ValidacionesComercialesIntegrationTests {
     @Autowired MockMvc mvc;
     @Autowired ClienteRepository clientes;
-    @Autowired OportunidadComercialRepository oportunidades;
     @Autowired CotizacionRepository cotizaciones;
     @Autowired ServicioRepository servicios;
     @Autowired CotizacionService cotizacionService;
     @Autowired DetalleCotizacionService detalleService;
 
     private Cliente cliente;
-    private OportunidadComercial oportunidad;
     private Cotizacion cotizacion;
 
     @BeforeEach
     void prepararDatos() {
         cliente = clientes.save(cliente("20123456789"));
-        oportunidad = new OportunidadComercial();
-        oportunidad.setTitulo("Oportunidad de prueba");
-        oportunidad.setCanalOrigen(CanalOrigen.WHATSAPP);
-        oportunidad.setCliente(cliente);
-        oportunidad = oportunidades.save(oportunidad);
         Cotizacion entrada = new Cotizacion();
-        entrada.setOportunidad(oportunidad);
+        entrada.setCliente(cliente);
         cotizacion = cotizacionService.guardarCotizacion(entrada);
     }
 
@@ -114,42 +107,42 @@ class ValidacionesComercialesIntegrationTests {
     @ParameterizedTest
     @ValueSource(strings = {"", ",\"cliente\":null", ",\"cliente\":{}", ",\"cliente\":{\"id\":null}",
             ",\"cliente\":{\"id\":0}", ",\"cliente\":{\"id\":-1}"})
-    void clienteIncompletoDevuelve400AlCrearYActualizarOportunidad(String referencia) throws Exception {
+    void clienteIncompletoDevuelve400AlCrearYActualizarCotizacion(String referencia) throws Exception {
         String cuerpo = "{\"titulo\":\"Cambio inválido\",\"canalOrigen\":\"WHATSAPP\"" + referencia + "}";
-        mvc.perform(post("/api/oportunidades").contentType(MediaType.APPLICATION_JSON).content(cuerpo))
+        mvc.perform(post("/api/cotizaciones").contentType(MediaType.APPLICATION_JSON).content(cuerpo))
                 .andExpect(status().isBadRequest()).andExpect(jsonPath(
                         referencia.isEmpty() || referencia.equals(",\"cliente\":null") ? "$.cliente" : "$['cliente.id']").exists());
-        mvc.perform(put("/api/oportunidades/{id}", oportunidad.getId())
+        mvc.perform(put("/api/cotizaciones/{id}", cotizacion.getId())
                         .contentType(MediaType.APPLICATION_JSON).content(cuerpo))
                 .andExpect(status().isBadRequest());
-        assertThat(oportunidades.count()).isEqualTo(1);
-        assertThat(oportunidades.findById(oportunidad.getId()).orElseThrow().getTitulo())
-                .isEqualTo("Oportunidad de prueba");
+        assertThat(cotizaciones.count()).isEqualTo(1);
+        assertThat(cotizaciones.findById(cotizacion.getId()).orElseThrow().getAsunto())
+                .isNull();
     }
 
     @Test
-    void clienteInexistenteDevuelve404AlCrearYActualizarOportunidad() throws Exception {
+    void clienteInexistenteDevuelve404AlCrearYActualizarCotizacion() throws Exception {
         String cuerpo = "{\"titulo\":\"Cambio inválido\",\"canalOrigen\":\"WHATSAPP\",\"cliente\":{\"id\":99999999}}";
-        mvc.perform(post("/api/oportunidades").contentType(MediaType.APPLICATION_JSON).content(cuerpo))
+        mvc.perform(post("/api/cotizaciones").contentType(MediaType.APPLICATION_JSON).content(cuerpo))
                 .andExpect(status().isNotFound());
-        mvc.perform(put("/api/oportunidades/{id}", oportunidad.getId())
+        mvc.perform(put("/api/cotizaciones/{id}", cotizacion.getId())
                         .contentType(MediaType.APPLICATION_JSON).content(cuerpo))
                 .andExpect(status().isNotFound());
-        assertThat(oportunidades.count()).isEqualTo(1);
-        assertThat(oportunidades.findById(oportunidad.getId()).orElseThrow().getCliente().getId())
+        assertThat(cotizaciones.count()).isEqualTo(1);
+        assertThat(cotizaciones.findById(cotizacion.getId()).orElseThrow().getCliente().getId())
                 .isEqualTo(cliente.getId());
     }
 
     @Test
-    void oportunidadCargaClienteRealSinModificarSusDatosDesdeLaReferencia() throws Exception {
+    void cotizacionCargaClienteRealSinModificarSusDatosDesdeLaReferencia() throws Exception {
         String cuerpo = """
                 {"titulo":"Oportunidad válida","canalOrigen":"WHATSAPP",
                  "cliente":{"id":%d,"razonSocial":"Nombre falso"}}
                 """.formatted(cliente.getId());
-        mvc.perform(post("/api/oportunidades").contentType(MediaType.APPLICATION_JSON).content(cuerpo))
+        mvc.perform(post("/api/cotizaciones").contentType(MediaType.APPLICATION_JSON).content(cuerpo))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.cliente.razonSocial").value("Cliente de prueba"));
-        mvc.perform(put("/api/oportunidades/{id}", oportunidad.getId())
+        mvc.perform(put("/api/cotizaciones/{id}", cotizacion.getId())
                         .contentType(MediaType.APPLICATION_JSON).content(cuerpo))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.cliente.razonSocial").value("Cliente de prueba"));

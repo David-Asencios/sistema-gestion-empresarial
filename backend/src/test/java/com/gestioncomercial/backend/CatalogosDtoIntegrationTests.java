@@ -121,10 +121,7 @@ class CatalogosDtoIntegrationTests {
         String concepto = catalogo.equals("servicios") ? "servicio" : "producto";
         long catalogoId = crearId(ruta, "{\"nombre\":\"Catálogo original\",\"precioReferencial\":180}");
         long cliente = crearId("/api/clientes", "{\"razonSocial\":\"Cliente\",\"nombreContacto\":\"Contacto\"}");
-        long oportunidad = crearId("/api/oportunidades", """
-                {"titulo":"Oportunidad","canalOrigen":"OTRO","cliente":{"id":%d}}
-                """.formatted(cliente));
-        long cotizacion = crearId("/api/cotizaciones", "{\"oportunidad\":{\"id\":" + oportunidad + "}}");
+        long cotizacion = crearId("/api/cotizaciones", "{\"cliente\":{\"id\":" + cliente + "}}");
         long detalle = crearId("/api/detalles-cotizacion", """
                 {"cotizacion":{"id":%d},"%s":{"id":%d},"descripcion":"Concepto histórico",
                  "cantidad":7,"precioUnitario":180,"tipoDescuento":"MONTO","valorDescuento":30}

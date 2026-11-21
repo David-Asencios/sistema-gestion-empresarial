@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "Sistema de Gestión Comercial - Flujo integrado",
-    "description": "Ejecutar la colección completa en orden. Crea datos de demostración: un cliente, una oportunidad, un servicio, un producto, tres cotizaciones y cuatro detalles. Captura IDs de respuestas; no usa registros existentes ni elimina datos. No contiene credenciales. Vencimiento real de una ENVIADA se prueba en Java mediante una fecha controlada en H2; la colección comprueba borrador vencido y vencimiento prematuro.",
+    "description": "Ejecutar la colección completa en orden. Crea datos de demostración: un cliente, un servicio, un producto, tres cotizaciones y cuatro detalles. Captura IDs de respuestas; no usa registros existentes ni elimina datos. No contiene credenciales. Vencimiento real de una ENVIADA se prueba en Java mediante una fecha controlada en H2; la colección comprueba borrador vencido y vencimiento prematuro.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -47,7 +47,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "[\"clienteId\",\"oportunidadId\",\"servicioId\",\"productoId\",\"cotizacionId\",\"codigoCotizacion\",\"detalleServicioId\",\"detalleProductoId\",\"rechazoId\",\"caducadaId\"].forEach(key => pm.collectionVariables.unset(key));",
+                  "[\"clienteId\",\"servicioId\",\"productoId\",\"cotizacionId\",\"codigoCotizacion\",\"detalleServicioId\",\"detalleProductoId\",\"rechazoId\",\"caducadaId\"].forEach(key => pm.collectionVariables.unset(key));",
                   "pm.collectionVariables.set(\"runId\", pm.variables.replaceIn(\"{{$guid}}\"));",
                   "const pasada = new Date();",
                   "pasada.setUTCDate(pasada.getUTCDate() - 45);",
@@ -64,48 +64,6 @@
                   "const respuestaComercial = pm.response.json();",
                   "pm.test(\"ID asignado por el servidor\", () => pm.expect(respuestaComercial.id).to.be.a(\"number\").above(0));",
                   "pm.collectionVariables.set(\"clienteId\", respuestaComercial.id);"
-                ]
-              }
-            }
-          ],
-          "response": []
-        },
-        {
-          "name": "02 Crear oportunidad",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": "{{baseUrl}}/api/oportunidades",
-            "description": "",
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"titulo\": \"Prueba comercial {{runId}}\",\n  \"canalOrigen\": \"WHATSAPP\",\n  \"cliente\": {\n    \"id\": {{clienteId}}\n  }\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
-                  "const respuestaComercial = pm.response.json();",
-                  "pm.test(\"ID asignado por el servidor\", () => pm.expect(respuestaComercial.id).to.be.a(\"number\").above(0));",
-                  "pm.collectionVariables.set(\"oportunidadId\", respuestaComercial.id);"
                 ]
               }
             }
@@ -219,7 +177,7 @@
             "description": "",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"oportunidad\": {\n    \"id\": {{oportunidadId}}\n  },\n  \"alcanceServicio\": \"Prueba integrada de servicio, alquiler y venta de producto.\"\n}",
+              "raw": "{\n  \"cliente\": {\n    \"id\": {{clienteId}}\n  },\n  \"alcanceServicio\": \"Prueba integrada de servicio, alquiler y venta de producto.\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -619,7 +577,7 @@
             "description": "",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"oportunidad\": {\n    \"id\": {{oportunidadId}}\n  },\n  \"alcanceServicio\": \"Prueba integrada de servicio, alquiler y venta de producto.\",\n  \"vigenciaDias\": 30\n}",
+              "raw": "{\n  \"cliente\": {\n    \"id\": {{clienteId}}\n  },\n  \"alcanceServicio\": \"Prueba integrada de servicio, alquiler y venta de producto.\",\n  \"vigenciaDias\": 30\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -930,7 +888,7 @@
             "description": "",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"oportunidad\": {\n    \"id\": {{oportunidadId}}\n  },\n  \"alcanceServicio\": \"Prueba integrada de servicio, alquiler y venta de producto.\"\n}",
+              "raw": "{\n  \"cliente\": {\n    \"id\": {{clienteId}}\n  },\n  \"alcanceServicio\": \"Prueba integrada de servicio, alquiler y venta de producto.\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1138,7 +1096,7 @@
             "description": "",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"oportunidad\": {\n    \"id\": {{oportunidadId}}\n  },\n  \"alcanceServicio\": \"Prueba integrada de servicio, alquiler y venta de producto.\",\n  \"fechaEmision\": \"{{fechaPasada}}\",\n  \"vigenciaDias\": 15\n}",
+              "raw": "{\n  \"cliente\": {\n    \"id\": {{clienteId}}\n  },\n  \"alcanceServicio\": \"Prueba integrada de servicio, alquiler y venta de producto.\",\n  \"fechaEmision\": \"{{fechaPasada}}\",\n  \"vigenciaDias\": 15\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1309,35 +1267,6 @@
           "response": []
         },
         {
-          "name": "34 Filtrar oportunidades paginadas",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "url": "{{baseUrl}}/api/oportunidades/buscar?texto={{runId}}&clienteId={{clienteId}}&etapa=NUEVA&canalOrigen=WHATSAPP&pagina=0&tamano=1&orden=fechaCreacion&direccion=desc",
-            "description": "Consultar docs/busquedas-paginadas.md. Ejecutar después de preparar los datos de la colección."
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
-                  "const respuestaComercial = pm.response.json();",
-                  "pm.test(\"Oportunidad y cliente filtrados\", () => { pm.expect(respuestaComercial.contenido).to.have.lengthOf(1); pm.expect(respuestaComercial.contenido[0].id).to.equal(Number(pm.collectionVariables.get(\"oportunidadId\"))); pm.expect(respuestaComercial.contenido[0].cliente.id).to.equal(Number(pm.collectionVariables.get(\"clienteId\"))); });",
-                  "pm.test(\"Totales filtrados\", () => { pm.expect(respuestaComercial.totalElementos).to.equal(1); pm.expect(respuestaComercial.totalPaginas).to.equal(1); });"
-                ]
-              }
-            }
-          ],
-          "response": []
-        },
-        {
           "name": "35 Consultar página sin contenido",
           "request": {
             "method": "GET",
@@ -1364,33 +1293,6 @@
             }
           ],
           "response": []
-        },
-        {
-          "name": "36 Rechazar filtro de etapa inválido",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "url": "{{baseUrl}}/api/oportunidades/buscar?etapa=INVALIDA",
-            "description": "Consultar docs/busquedas-paginadas.md. Ejecutar después de preparar los datos de la colección."
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
-                  "pm.test(\"Error controlado\", () => pm.expect(pm.response.json().mensaje).to.be.a(\"string\").and.not.empty);"
-                ]
-              }
-            }
-          ],
-          "response": []
         }
       ]
     },
@@ -1407,7 +1309,7 @@
                 "value": "application/json"
               }
             ],
-            "url": "{{baseUrl}}/api/cotizaciones/buscar?codigo={{codigoCotizacion}}&clienteId={{clienteId}}&oportunidadId={{oportunidadId}}&estado=ACEPTADA&tamano=1&orden=total&direccion=desc",
+            "url": "{{baseUrl}}/api/cotizaciones/buscar?codigo={{codigoCotizacion}}&clienteId={{clienteId}}&estado=ACEPTADA&tamano=1&orden=total&direccion=desc",
             "description": "Consulta paginada. Ejecutar después de preparar los datos de la colección. Ver docs/busquedas-paginadas.md."
           },
           "event": [
@@ -1418,7 +1320,7 @@
                 "exec": [
                   "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
                   "const respuestaComercial = pm.response.json();",
-                  "pm.test(\"Cotización y relaciones filtradas\", () => { pm.expect(respuestaComercial.contenido).to.have.lengthOf(1); const fila = respuestaComercial.contenido[0]; pm.expect(fila.id).to.equal(Number(pm.collectionVariables.get(\"cotizacionId\"))); pm.expect(fila.estado).to.equal(\"ACEPTADA\"); pm.expect(fila.oportunidad.id).to.equal(Number(pm.collectionVariables.get(\"oportunidadId\"))); pm.expect(fila.oportunidad.cliente.id).to.equal(Number(pm.collectionVariables.get(\"clienteId\"))); pm.expect(Number(fila.total)).to.equal(1770); });",
+                  "pm.test(\"Cotización y relaciones filtradas\", () => { pm.expect(respuestaComercial.contenido).to.have.lengthOf(1); const fila = respuestaComercial.contenido[0]; pm.expect(fila.id).to.equal(Number(pm.collectionVariables.get(\"cotizacionId\"))); pm.expect(fila.estado).to.equal(\"ACEPTADA\"); pm.expect(fila.cliente.id).to.equal(Number(pm.collectionVariables.get(\"clienteId\"))); pm.expect(Number(fila.total)).to.equal(1770); });",
                   "pm.test(\"Total filtrado\", () => { pm.expect(respuestaComercial.totalElementos).to.equal(1); pm.expect(respuestaComercial.totalPaginas).to.equal(1); });"
                 ]
               }

@@ -20,9 +20,9 @@ class MySqlSchemaTests {
 
     @Test
     void validaEsquemaYLecturaDeDtos() {
-        cotizaciones.listarConOportunidad().forEach(CotizacionMapper::toResponse);
+        cotizaciones.listarConCliente().forEach(CotizacionMapper::toResponse);
         detalles.listarConRelaciones().forEach(CotizacionMapper::toResponse);
-        long mayorNumero = cotizaciones.listarConOportunidad().stream()
+        long mayorNumero = cotizaciones.listarConCliente().stream()
                 .map(c -> c.getCodigo()).filter(c -> c.matches("COT-[0-9]+"))
                 .mapToLong(c -> Long.parseLong(c.substring(4))).max().orElse(0);
         assertThat(secuencia.findById(1L).orElseThrow().getUltimoNumero()).isGreaterThanOrEqualTo(mayorNumero);

@@ -4,6 +4,7 @@ package com.gestioncomercial.backend.entity;
 import jakarta.persistence.*;
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.ZoneId;
 
 @Entity
 @Table(name = "cotizaciones")
@@ -17,7 +18,7 @@ public class Cotizacion {
     private String codigo;
 
     @Column(name = "fecha_emision", nullable = false)
-    private LocalDate fechaEmision = LocalDate.now();
+    private LocalDate fechaEmision = LocalDate.now(ZoneId.of("America/Lima"));
 
     @Column(name = "fecha_vencimiento")
     private LocalDate fechaVencimiento;
@@ -27,6 +28,26 @@ public class Cotizacion {
 
     @Column(name = "alcance_servicio", columnDefinition = "TEXT")
     private String alcanceServicio;
+
+    @Column(length = 150)
+    private String asunto;
+
+    private Boolean pdfAdjunto;
+    @Column(length = 100)
+    private String referenciaPdf;
+    @Column(length = 200)
+    private String nombrePdf;
+
+    public boolean isPdfAdjunto() { return Boolean.TRUE.equals(pdfAdjunto); }
+    public void setPdfAdjunto(boolean pdfAdjunto) { this.pdfAdjunto = pdfAdjunto; }
+    public String getReferenciaPdf() { return referenciaPdf; }
+    public void setReferenciaPdf(String referenciaPdf) { this.referenciaPdf = referenciaPdf; }
+    public String getNombrePdf() { return nombrePdf; }
+    public void setNombrePdf(String nombrePdf) { this.nombrePdf = nombrePdf; }
+
+
+    @Column(name = "comentario_interno", length = 4000)
+    private String comentarioInterno;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
@@ -42,8 +63,39 @@ public class Cotizacion {
     private BigDecimal total = BigDecimal.ZERO;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "oportunidad_id", nullable = false)
-    private OportunidadComercial oportunidad;
+    @JoinColumn(name = "cliente_id", nullable = false)
+    private Cliente cliente;
+
+    @Embedded
+    private DatosClienteCotizado clienteEmitido;
+
+    @Embedded
+    private SeleccionClienteCotizacion seleccionCliente;
+
+    public SeleccionClienteCotizacion getSeleccionCliente() { return seleccionCliente; }
+
+    public void setSeleccionCliente(SeleccionClienteCotizacion seleccion) { this.seleccionCliente = seleccion; }
+
+    public void guardarDatosDeEmision() {
+        clienteEmitido = datosClienteDocumento();
+    }
+
+    public boolean tieneEmisionArchivada() {
+        return clienteEmitido != null;
+    }
+
+    public DatosClienteCotizado datosClienteDocumento() {
+        if (tieneEmisionArchivada()) return clienteEmitido;
+        var datos = DatosClienteCotizado.desde(cliente);
+        if (seleccionCliente == null) return datos;
+        boolean contactoAlternativo = seleccionCliente.contactoId() != null && seleccionCliente.contactoId() > 0;
+        boolean direccionAlternativa = seleccionCliente.direccionId() != null && seleccionCliente.direccionId() > 0;
+        return new DatosClienteCotizado(datos.ruc(), datos.razonSocial(),
+                contactoAlternativo ? seleccionCliente.contacto() : datos.nombreContacto(),
+                contactoAlternativo ? seleccionCliente.telefono() : datos.telefono(),
+                contactoAlternativo ? seleccionCliente.correo() : datos.correo(),
+                direccionAlternativa ? seleccionCliente.direccion() : datos.direccion());
+    }
 
     public Cotizacion() {
     }
@@ -112,12 +164,12 @@ public class Cotizacion {
         this.total = total;
     }
 
-    public OportunidadComercial getOportunidad() {
-        return oportunidad;
+    public Cliente getCliente() {
+        return cliente;
     }
 
-    public void setOportunidad(OportunidadComercial oportunidad) {
-        this.oportunidad = oportunidad;
+    public void setCliente(Cliente cliente) {
+        this.cliente = cliente;
     }
 
     public Integer getVigenciaDias() {
@@ -126,6 +178,22 @@ public class Cotizacion {
 
     public void setVigenciaDias(Integer vigenciaDias) {
         this.vigenciaDias = vigenciaDias;
+    }
+
+    public String getAsunto() {
+        return asunto;
+    }
+
+    public void setAsunto(String asunto) {
+        this.asunto = asunto;
+    }
+
+    public String getComentarioInterno() {
+        return comentarioInterno;
+    }
+
+    public void setComentarioInterno(String comentarioInterno) {
+        this.comentarioInterno = comentarioInterno;
     }
 
     public String getAlcanceServicio() {

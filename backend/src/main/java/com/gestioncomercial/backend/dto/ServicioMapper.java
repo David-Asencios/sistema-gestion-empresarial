@@ -11,11 +11,13 @@ public final class ServicioMapper {
         concepto.setDescripcion(request.getDescripcion());
         concepto.setPrecioReferencial(request.getPrecioReferencial());
         concepto.setActivo(request.getActivo());
+        concepto.setTipo(request.getTipo());
         return concepto;
     }
 
     public static ServicioResponseDTO toResponse(Servicio concepto) {
         return new ServicioResponseDTO(concepto.getId(), concepto.getNombre(),
-                concepto.getDescripcion(), concepto.getPrecioReferencial(), concepto.getActivo());
+                concepto.getDescripcion(), concepto.getPrecioReferencial(), concepto.getActivo(),
+                concepto.getTipo() == null ? Servicio.Tipo.SERVICIO : concepto.getTipo());
     }
 }

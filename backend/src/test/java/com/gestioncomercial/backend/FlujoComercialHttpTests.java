@@ -78,12 +78,9 @@ class FlujoComercialHttpTests {
     private Recorrido registrarYEnviarCotizacionMixta() throws Exception {
         long cliente = enviar("POST", "/api/clientes",
                 "{\"razonSocial\":\"Cliente flujo HTTP\",\"nombreContacto\":\"Contacto HTTP\"}", 201).id();
-        long oportunidad = enviar("POST", "/api/oportunidades", """
-                {"titulo":"Oportunidad HTTP","canalOrigen":"WHATSAPP","cliente":{"id":%d}}
-                """.formatted(cliente), 201).id();
         long servicio = enviar("POST", "/api/servicios", "{\"nombre\":\"Alquiler HTTP\",\"precioReferencial\":180}", 201).id();
         long producto = enviar("POST", "/api/productos", "{\"nombre\":\"Producto HTTP\",\"precioReferencial\":250}", 201).id();
-        Respuesta creada = enviar("POST", "/api/cotizaciones", "{\"oportunidad\":{\"id\":" + oportunidad + "}}", 201);
+        Respuesta creada = enviar("POST", "/api/cotizaciones", "{\"cliente\":{\"id\":" + cliente + "}}", 201);
         long cotizacion = creada.id();
         assertThat(creada.codigo()).matches("COT-[0-9]{5,}");
         enviar("PATCH", "/api/cotizaciones/" + cotizacion + "/estado", "\"ENVIADA\"", 400);
@@ -112,7 +109,7 @@ class FlujoComercialHttpTests {
 
         enviar("PATCH", "/api/cotizaciones/" + cotizacion + "/estado", "\"ENVIADA\"", 200);
         enviar("PUT", "/api/cotizaciones/" + cotizacion,
-                "{\"oportunidad\":{\"id\":" + oportunidad + "},\"vigenciaDias\":30}", 400);
+                "{\"cliente\":{\"id\":" + cliente + "},\"vigenciaDias\":30}", 400);
         enviar("PUT", "/api/detalles-cotizacion/" + alquiler.id(), detalle(cotizacion, "servicio", servicio, 7, 180, "MONTO", 40), 400);
         enviar("DELETE", "/api/detalles-cotizacion/" + alquiler.id(), null, 400);
         enviar("POST", "/api/detalles-cotizacion", detalle(cotizacion, "servicio", servicio, 1, 180, "NINGUNO", 0), 400);

@@ -37,7 +37,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @AutoConfigureMockMvc
 class CotizacionIntegrationTests {
     @Autowired ClienteRepository clientes;
-    @Autowired OportunidadComercialRepository oportunidades;
     @Autowired CotizacionRepository cotizaciones;
     @Autowired DetalleCotizacionRepository detalles;
     @Autowired ServicioRepository servicios;
@@ -47,8 +46,8 @@ class CotizacionIntegrationTests {
     @Autowired CotizacionPdfService pdfService;
     @Autowired MockMvc mvc;
 
-    private OportunidadComercial oportunidad;
     private Cotizacion cotizacion;
+    private Cliente cliente;
     private Servicio servicio;
     private Producto producto;
 
@@ -56,11 +55,10 @@ class CotizacionIntegrationTests {
     void prepararBaseAislada() {
         detalles.deleteAll();
         cotizaciones.deleteAll();
-        oportunidades.deleteAll();
         clientes.deleteAll();
         servicios.deleteAll();
         productos.deleteAll();
-        Cliente cliente = new Cliente();
+        cliente = new Cliente();
         cliente.setRazonSocial("Cliente de pruebas");
         cliente.setNombreContacto("Contacto de pruebas");
         cliente.setRuc("20123456789");
@@ -68,11 +66,6 @@ class CotizacionIntegrationTests {
         cliente.setTelefono("999999999");
         cliente.setDireccion("Lima, Perú");
         cliente = clientes.save(cliente);
-        oportunidad = new OportunidadComercial();
-        oportunidad.setTitulo("Alquiler de equipo");
-        oportunidad.setCanalOrigen(CanalOrigen.WHATSAPP);
-        oportunidad.setCliente(cliente);
-        oportunidad = oportunidades.save(oportunidad);
         servicio = new Servicio();
         servicio.setNombre("Alquiler por día");
         servicio.setPrecioReferencial(new BigDecimal("180.00"));
@@ -86,7 +79,7 @@ class CotizacionIntegrationTests {
 
     private Cotizacion nuevaCotizacion() {
         Cotizacion nueva = new Cotizacion();
-        nueva.setOportunidad(oportunidad);
+        nueva.setCliente(cliente);
         nueva.setFechaEmision(LocalDate.now());
         nueva.setVigenciaDias(30);
         nueva.setAlcanceServicio("Alquiler durante siete días.\nIncluye verificación del equipo.");
@@ -244,7 +237,7 @@ class CotizacionIntegrationTests {
                 .andExpect(jsonPath("$.subtotal").value(1050))
                 .andExpect(jsonPath("$.descuentoTotal").value(210))
                 .andExpect(jsonPath("$.cotizacion.total").value(1239))
-                .andExpect(jsonPath("$.cotizacion.oportunidad.cliente.razonSocial").value("Cliente de pruebas"));
+                .andExpect(jsonPath("$.cotizacion.cliente.razonSocial").value("Cliente de pruebas"));
         mvc.perform(get("/api/cotizaciones/{id}", cotizacion.getId()))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.total").value(1239));
         mvc.perform(get("/api/detalles-cotizacion/cotizacion/{codigo}", cotizacion.getCodigo()))
@@ -279,33 +272,58 @@ class CotizacionIntegrationTests {
 
     @Test
     void contratoCotizacionAplicaPredeterminadosYPreservaVigenciaAlActualizar() throws Exception {
-        String cuerpo = "{\"oportunidad\":{\"id\":" + oportunidad.getId() + "}}";
+        String cuerpo = "{\"cliente\":{\"id\":" + cliente.getId() + "}}";
         mvc.perform(post("/api/cotizaciones").contentType(MediaType.APPLICATION_JSON).content(cuerpo))
                 .andExpect(status().isCreated()).andExpect(jsonPath("$.vigenciaDias").value(15))
                 .andExpect(jsonPath("$.estado").value("BORRADOR"))
-                .andExpect(jsonPath("$.oportunidad.cliente.razonSocial").value("Cliente de pruebas"));
+                .andExpect(jsonPath("$.cliente.razonSocial").value("Cliente de pruebas"));
         mvc.perform(put("/api/cotizaciones/{id}", cotizacion.getId()).contentType(MediaType.APPLICATION_JSON).content(cuerpo))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.vigenciaDias").value(30))
                 .andExpect(jsonPath("$.fechaEmision").value(cotizacion.getFechaEmision().toString()));
     }
 
-    @Test
-    void generaPdfConDescuentoYVigenciaReal() throws Exception {
-        detalleService.guardarDetalle(detalle(TipoDescuento.MONTO, "30"));
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void generaPdfConResumenEconomicoYVigenciaReal(boolean conDescuento) throws Exception {
+        detalleService.guardarDetalle(detalle(conDescuento ? TipoDescuento.MONTO : TipoDescuento.NINGUNO,
+                conDescuento ? "30" : "0"));
         byte[] pdf = mvc.perform(get("/api/cotizaciones/{codigo}/pdf", cotizacion.getCodigo()))
                 .andExpect(status().isOk()).andExpect(content().contentType(MediaType.APPLICATION_PDF))
                 .andExpect(header().string("Content-Disposition", "attachment; filename=\"" + cotizacion.getCodigo() + ".pdf\""))
                 .andReturn().getResponse().getContentAsByteArray();
         try (PDDocument documento = PDDocument.load(pdf)) {
             String texto = new PDFTextStripper().getText(documento);
-            assertThat(texto).contains("DESCUENTO", "30 días", "S/ 210.00", "S/ 1050.00", "S/ 1239.00");
+            assertThat(texto).contains("SUBTOTAL", "S/ 1260.00", "30 días", "DATOS BANCARIOS", "Entidad bancaria", "N.º de cuenta", "CCI");
+            if (conDescuento) {
+                assertThat(texto).contains("SUBTOTAL NETO", "S/ 210.00", "S/ 1050.00", "S/ 1239.00");
+            } else {
+                assertThat(texto.replaceAll("\\s+", " "))
+                        .contains("SUBTOTAL S/ 1260.00", "DESCUENTO S/ 0.00",
+                                "SUBTOTAL NETO S/ 1260.00", "IGV (18%) S/ 226.80", "TOTAL S/ 1486.80");
+            }
             assertThat(documento.getNumberOfPages()).isEqualTo(1);
             comprobarLogo(documento);
             comprobarPaginacion(documento);
         }
         Path salida = Path.of("target", "pdf-verification");
         Files.createDirectories(salida);
-        Files.write(salida.resolve("cotizacion-descuento.pdf"), pdf);
+        Files.write(salida.resolve(conDescuento ? "cotizacion-descuento.pdf" : "cotizacion-sin-descuento.pdf"), pdf);
+    }
+
+    @Test
+    void permiteVerElPdfEnElNavegador() throws Exception {
+        detalleService.guardarDetalle(detalle(TipoDescuento.NINGUNO, "0"));
+
+        byte[] pdf = mvc.perform(get("/api/cotizaciones/{codigo}/pdf", cotizacion.getCodigo())
+                        .param("vistaPrevia", "true"))
+                .andExpect(status().isOk())
+                .andExpect(content().contentType(MediaType.APPLICATION_PDF))
+                .andExpect(header().string("Content-Disposition", "inline; filename=\"" + cotizacion.getCodigo() + ".pdf\""))
+                .andReturn().getResponse().getContentAsByteArray();
+
+        try (PDDocument documento = PDDocument.load(pdf)) {
+            assertThat(documento.getNumberOfPages()).isEqualTo(1);
+        }
     }
 
     @Test
@@ -356,7 +374,7 @@ class CotizacionIntegrationTests {
         detalleService.guardarDetalle(detalle(TipoDescuento.MONTO, "30"));
         byte[] pdf = pdfService.generarPdf(cotizacion.getCodigo());
         try (PDDocument documento = PDDocument.load(pdf)) {
-            assertThat(documento.getNumberOfPages()).isGreaterThan(1);
+            if (condiciones == 80) assertThat(documento.getNumberOfPages()).isGreaterThan(1);
             comprobarLogo(documento);
             comprobarPaginacion(documento);
             String completo = new PDFTextStripper().getText(documento);
@@ -374,10 +392,11 @@ class CotizacionIntegrationTests {
                 if (texto.contains("DATOS BANCARIOS")) {
                     assertThat(paginaBancos).isEqualTo(-1);
                     paginaBancos = numero;
-                    assertThat(texto).contains("INTERBANK", "BANCO DE LA NACIÓN", "Titular: INCOVEC", "Atentamente");
+                    assertThat(texto).contains("INTERBANK", "BANCO DE LA NACIÓN", "Titular: INCOVEC", "SUBTOTAL NETO", "TOTAL");
                 }
             }
-            assertThat(paginaBancos).isGreaterThan(1).isGreaterThanOrEqualTo(paginaUltimoAlcance);
+            assertThat(paginaBancos).isEqualTo(1).isLessThanOrEqualTo(paginaUltimoAlcance);
+            assertThat(completo).contains("Atentamente");
         }
         Path salida = Path.of("target", "pdf-verification");
         Files.createDirectories(salida);
@@ -422,4 +441,187 @@ class CotizacionIntegrationTests {
         }
         assertThat(logoEncontrado).as("El PDF incluye el logo original de INCOVEC").isTrue();
     }
+
+    private org.springframework.mock.web.MockMultipartFile datosAdjuntos(boolean externo, String total) {
+        String datos = """
+                {"cotizacion":{"cliente":{"id":%d},"vigenciaDias":30,"asunto":"Propuesta anual"},
+                 "pdfAdjunto":%s,"referenciaPdf":"SR_OSA_16112026","subtotal":236550,"igv":42579,"total":%s}
+                """.formatted(cliente.getId(), externo, total);
+        return new org.springframework.mock.web.MockMultipartFile("datos", "", "application/json",
+                datos.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+    }
+
+    private org.springframework.mock.web.MockMultipartFile archivoAdjunto(byte[] bytes) {
+        return new org.springframework.mock.web.MockMultipartFile("archivo", "propuesta-belmond.pdf", "application/pdf", bytes);
+    }
+
+    @Test
+    void guardaPdfExternoYConservaElArchivoAlEmitir() throws Exception {
+        detalleService.guardarDetalle(detalle(TipoDescuento.NINGUNO, "0"));
+        byte[] original = pdfService.generarPdf(cotizacion.getCodigo());
+        var resultado = mvc.perform(multipart("/api/cotizaciones/pdf-adjunto")
+                        .file(datosAdjuntos(true, "279129")).file(archivoAdjunto(original)))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.pdfAdjunto").value(true))
+                .andExpect(jsonPath("$.nombrePdf").value("propuesta-belmond.pdf"))
+                .andExpect(jsonPath("$.referenciaPdf").value("SR_OSA_16112026"))
+                .andExpect(jsonPath("$.total").value(279129))
+                .andReturn().getResponse().getContentAsString();
+        long id = com.jayway.jsonpath.JsonPath.<Number>read(resultado, "$.id").longValue();
+        String codigo = com.jayway.jsonpath.JsonPath.read(resultado, "$.codigo");
+        assertThat(pdfService.generarPdf(codigo)).isEqualTo(original);
+        mvc.perform(multipart(org.springframework.http.HttpMethod.PUT, "/api/cotizaciones/{id}/pdf-adjunto", id)
+                        .file(datosAdjuntos(true, "279129")))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.nombrePdf").value("propuesta-belmond.pdf"));
+        var entrada = detalle(TipoDescuento.NINGUNO, "0");
+        entrada.setCotizacion(cotizaciones.findById(id).orElseThrow());
+        assertThatThrownBy(() -> detalleService.guardarDetalle(entrada)).isInstanceOf(IllegalArgumentException.class);
+        cotizacionService.actualizarEstadoCotizacion(id, EstadoCotizacion.ENVIADA);
+        mvc.perform(multipart(org.springframework.http.HttpMethod.PUT, "/api/cotizaciones/{id}/pdf-adjunto", id)
+                        .file(datosAdjuntos(true, "279129")).file(archivoAdjunto(original)))
+                .andExpect(status().isBadRequest());
+        cliente.setDireccion("Dirección actualizada");
+        clientes.save(cliente);
+        cotizacionService.actualizarEstadoCotizacion(id, EstadoCotizacion.ACEPTADA);
+        assertThat(pdfService.generarPdf(codigo)).isEqualTo(original);
+        mvc.perform(get("/api/cotizaciones/{codigo}/pdf", codigo).param("vistaPrevia", "true"))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Content-Disposition", "inline; filename=\"" + codigo + ".pdf\""))
+                .andExpect(content().bytes(original));
+    }
+
+    @Test
+    void validaArchivoYMontosYPermiteBorradorSinPdf() throws Exception {
+        long cantidad = cotizaciones.count();
+        mvc.perform(multipart("/api/cotizaciones/pdf-adjunto")
+                        .file(datosAdjuntos(true, "279129")).file(archivoAdjunto("archivo falso".getBytes())))
+                .andExpect(status().isBadRequest());
+        assertThat(cotizaciones.count()).isEqualTo(cantidad);
+        mvc.perform(multipart("/api/cotizaciones/pdf-adjunto").file(datosAdjuntos(true, "278629")))
+                .andExpect(status().isBadRequest());
+        assertThat(cotizaciones.count()).isEqualTo(cantidad);
+        String borrador = mvc.perform(multipart("/api/cotizaciones/pdf-adjunto").file(datosAdjuntos(true, "279129")))
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.nombrePdf").doesNotExist())
+                .andReturn().getResponse().getContentAsString();
+        long id = com.jayway.jsonpath.JsonPath.<Number>read(borrador, "$.id").longValue();
+        assertThatThrownBy(() -> cotizacionService.actualizarEstadoCotizacion(id, EstadoCotizacion.ENVIADA))
+                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("Adjunta el PDF");
+        mvc.perform(multipart(org.springframework.http.HttpMethod.PUT, "/api/cotizaciones/{id}/pdf-adjunto", id)
+                        .file(datosAdjuntos(false, "279129")))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.pdfAdjunto").value(false))
+                .andExpect(jsonPath("$.total").value(0));
+        cotizacionService.eliminarCotizacion(id);
+    }
+
+    @Test
+    void reemplazaPdfSoloEnBorradorYNoMezclaPartidasConAdjuntos() throws Exception {
+        detalleService.guardarDetalle(detalle(TipoDescuento.NINGUNO, "0"));
+        byte[] original = pdfService.generarPdf(cotizacion.getCodigo());
+        mvc.perform(multipart(org.springframework.http.HttpMethod.PUT, "/api/cotizaciones/{id}/pdf-adjunto", cotizacion.getId())
+                        .file(datosAdjuntos(true, "279129")).file(archivoAdjunto(original)))
+                .andExpect(status().isBadRequest());
+        var creada = mvc.perform(multipart("/api/cotizaciones/pdf-adjunto")
+                        .file(datosAdjuntos(true, "279129")).file(archivoAdjunto(original)))
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+        long id = com.jayway.jsonpath.JsonPath.<Number>read(creada, "$.id").longValue();
+        String codigo = com.jayway.jsonpath.JsonPath.read(creada, "$.codigo");
+        cotizacion.setAlcanceServicio("Documento actualizado para comprobar el reemplazo");
+        cotizacionService.actualizarCotizacion(cotizacion.getId(), cotizacion);
+        byte[] reemplazo = pdfService.generarPdf(cotizacion.getCodigo());
+        mvc.perform(multipart(org.springframework.http.HttpMethod.PUT, "/api/cotizaciones/{id}/pdf-adjunto", id)
+                        .file(datosAdjuntos(true, "279129")).file(archivoAdjunto(reemplazo)))
+                .andExpect(status().isOk());
+        assertThat(pdfService.generarPdf(codigo)).isEqualTo(reemplazo).isNotEqualTo(original);
+        cotizacionService.eliminarCotizacion(id);
+    }
+
+
+    @Test
+    void conservaFormatoDeAlcancesEnElPdfYLimpiaContenidoAjeno() throws Exception {
+        String marcado = """
+                <div data-texto-enriquecido="true"><p><strong>NEGRITA</strong> <em>CURSIVA</em> <u>SUBRAYADO</u></p>
+                <p><span style="color: rgb(180, 35, 24);font-size:99px;background:url(https://example.invalid)">ROJO</span></p>
+                <ul><li>Limpieza de campanas</li><li>Limpieza de filtros</li></ul>
+                <ol><li>Coordinar ingreso</li><li>Entregar certificado</li></ol>
+                <script>alert(1)</script><img src="https://example.invalid" onerror="alert(1)">
+                <p onclick="alert(1)">Texto final &amp; condiciones</p></div>
+                """;
+        cotizacion.setAlcanceServicio(marcado);
+        var actualizada = cotizacionService.actualizarCotizacion(cotizacion.getId(), cotizacion);
+        assertThat(actualizada.getAlcanceServicio()).contains("<strong>NEGRITA</strong>", "color: #b42318", "<ul>", "<ol>")
+                .doesNotContain("<script", "onclick", "<img", "99px", "example.invalid");
+        detalleService.guardarDetalle(detalle(TipoDescuento.NINGUNO, "0"));
+        byte[] pdf = pdfService.generarPdf(cotizacion.getCodigo());
+        try (PDDocument documento = PDDocument.load(pdf)) {
+            assertThat(new PDFTextStripper().getText(documento))
+                    .contains("NEGRITA", "CURSIVA", "SUBRAYADO", "ROJO", "Limpieza de campanas", "Entregar certificado",
+                            "Texto final & condiciones").doesNotContain("<strong>", "<span>");
+            var lector = new PDFTextStripper() {
+                { addOperator(new org.apache.pdfbox.contentstream.operator.color.SetNonStrokingDeviceRGBColor()); }
+                boolean negrita;
+                boolean rojo;
+                @Override
+                protected void processTextPosition(org.apache.pdfbox.text.TextPosition texto) {
+                    if (texto.getUnicode().equals("N") && texto.getFont().getName().contains("Bold")) negrita = true;
+                    try {
+                        if (texto.getUnicode().equals("R") && getGraphicsState().getNonStrokingColor().toRGB() == 0xb42318) rojo = true;
+                    } catch (java.io.IOException ex) {
+                        throw new IllegalStateException(ex);
+                    }
+                    super.processTextPosition(texto);
+                }
+            };
+            lector.getText(documento);
+            assertThat(lector.negrita).isTrue();
+            assertThat(lector.rojo).isTrue();
+            assertThat(documento.getNumberOfPages()).isEqualTo(1);
+        }
+        Path salida = Path.of("target", "pdf-verification", "cotizacion-alcances-formato.pdf");
+        Files.createDirectories(salida.getParent());
+        Files.write(salida, pdf);
+    }
+
+    @Test
+    void lasPlantillasConservanFormatoYRechazanTextoVacio() {
+        var plantilla = new PlantillaAlcance("Alcances con formato",
+                "<div data-texto-enriquecido=\"true\"><p><strong>Incluye inspección</strong></p><ul><li>Certificado</li></ul></div>",
+                java.util.Set.of(), java.util.Set.of());
+        assertThat(plantilla.getTexto()).contains("<strong>", "<ul>");
+        assertThatThrownBy(() -> new PlantillaAlcance("Vacía",
+                "<div data-texto-enriquecido=\"true\"><p><br></p></div>", java.util.Set.of(), java.util.Set.of()))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void conservaLineasEnBlancoDeLosAlcancesEnElPdf(boolean conFormato) throws Exception {
+        String alcance = conFormato
+                ? "<div data-texto-enriquecido=\"true\"><p>LINEAUNO</p><p></p><p><strong></strong></p><p>LINEADOS</p><p>LINEATRES</p></div>"
+                : "LINEAUNO\n\n\nLINEADOS\nLINEATRES";
+        cotizacion.setAlcanceServicio(alcance);
+        cotizacionService.actualizarCotizacion(cotizacion.getId(), cotizacion);
+        detalleService.guardarDetalle(detalle(TipoDescuento.NINGUNO, "0"));
+        byte[] pdf = pdfService.generarPdf(cotizacion.getCodigo());
+        try (PDDocument documento = PDDocument.load(pdf)) {
+            var posiciones = new java.util.HashMap<String, Float>();
+            var lector = new PDFTextStripper() {
+                @Override
+                protected void writeString(String texto, List<org.apache.pdfbox.text.TextPosition> caracteres) {
+                    for (String linea : List.of("LINEAUNO", "LINEADOS", "LINEATRES")) {
+                        if (texto.contains(linea)) posiciones.put(linea, caracteres.get(0).getYDirAdj());
+                    }
+                }
+            };
+            lector.getText(documento);
+            assertThat(posiciones).containsKeys("LINEAUNO", "LINEADOS", "LINEATRES");
+            float saltoNormal = posiciones.get("LINEATRES") - posiciones.get("LINEADOS");
+            float saltoConBlancos = posiciones.get("LINEADOS") - posiciones.get("LINEAUNO");
+            assertThat(saltoConBlancos).isGreaterThan(saltoNormal * 2.8f);
+        }
+        Path salida = Path.of("target", "pdf-verification", conFormato ? "alcances-espacios-formato.pdf" : "alcances-espacios-texto.pdf");
+        Files.createDirectories(salida.getParent());
+        Files.write(salida, pdf);
+    }
+
 }

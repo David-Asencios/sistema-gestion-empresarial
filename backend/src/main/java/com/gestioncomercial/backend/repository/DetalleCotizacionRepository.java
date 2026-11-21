@@ -24,8 +24,7 @@ public interface DetalleCotizacionRepository
     @Query("""
         SELECT d FROM DetalleCotizacion d
         JOIN FETCH d.cotizacion c
-        JOIN FETCH c.oportunidad o
-        JOIN FETCH o.cliente
+        JOIN FETCH c.cliente
         LEFT JOIN FETCH d.servicio
         LEFT JOIN FETCH d.producto
         """)
@@ -34,8 +33,7 @@ public interface DetalleCotizacionRepository
     @Query("""
         SELECT d FROM DetalleCotizacion d
         JOIN FETCH d.cotizacion c
-        JOIN FETCH c.oportunidad o
-        JOIN FETCH o.cliente
+        JOIN FETCH c.cliente
         LEFT JOIN FETCH d.servicio
         LEFT JOIN FETCH d.producto
         WHERE d.id = :id
@@ -52,8 +50,7 @@ public interface DetalleCotizacionRepository
     @Query("""
         SELECT d FROM DetalleCotizacion d
         JOIN FETCH d.cotizacion c
-        JOIN FETCH c.oportunidad o
-        JOIN FETCH o.cliente
+        JOIN FETCH c.cliente
         LEFT JOIN FETCH d.servicio
         LEFT JOIN FETCH d.producto
         WHERE c.codigo = :codigo

@@ -39,6 +39,7 @@ public class ServicioService {
     }
 
     public Servicio guardarServicio(Servicio servicio) {
+        if (servicio.getTipo() == null) servicio.setTipo(Servicio.Tipo.SERVICIO);
         return servicioRepository.save(servicio);
     }
 
@@ -55,6 +56,7 @@ public class ServicioService {
         servicioExistente.setDescripcion(servicio.getDescripcion());
         servicioExistente.setPrecioReferencial( servicio.getPrecioReferencial());
         servicioExistente.setActivo(servicio.getActivo());
+        if (servicio.getTipo() != null) servicioExistente.setTipo(servicio.getTipo());
 
         return servicioRepository.save(servicioExistente);
     }

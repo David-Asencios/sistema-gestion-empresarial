@@ -1,5 +1,6 @@
 package com.gestioncomercial.backend.dto;
 
+import com.gestioncomercial.backend.entity.Servicio.Tipo;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.NotBlank;
@@ -22,6 +23,7 @@ public class ServicioRequestDTO {
 
     @NotNull
     private Boolean activo = true;
+    private Tipo tipo;
 
     public String getNombre() { return nombre; }
     public void setNombre(String nombre) { this.nombre = nombre; }
@@ -34,4 +36,7 @@ public class ServicioRequestDTO {
 
     public Boolean getActivo() { return activo; }
     public void setActivo(Boolean activo) { this.activo = activo; }
+
+    public Tipo getTipo() { return tipo; }
+    public void setTipo(Tipo tipo) { this.tipo = tipo; }
 }

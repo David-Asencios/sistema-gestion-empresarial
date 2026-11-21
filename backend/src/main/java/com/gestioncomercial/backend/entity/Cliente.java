@@ -24,6 +24,9 @@ public class Cliente {
     @Column(name= "razon_social", nullable = false, length = 100)
     private String razonSocial;
 
+    @Column(name = "nombre_comercial", length = 100)
+    private String nombreComercial;
+
     @NotBlank
     @Size(max = 100)
     @Column(name = "nombre_contacto", length = 100)
@@ -32,6 +35,9 @@ public class Cliente {
     @Size(max = 9)
     @Column(length = 9)
     private String telefono;
+
+    @Column(length = 9)
+    private String telefonoAlternativo;
 
     @Email
     @Size(max = 100)
@@ -65,6 +71,12 @@ public class Cliente {
         this.ruc = ruc;
     }
 
+    public String getNombreComercial() { return nombreComercial; }
+
+    public void setNombreComercial(String nombreComercial) {
+        this.nombreComercial = nombreComercial == null || nombreComercial.isBlank() ? null : nombreComercial.strip();
+    }
+
     public String getRazonSocial() {
         return razonSocial;
     }
@@ -88,6 +100,10 @@ public class Cliente {
     public void setTelefono(String telefono) {
         this.telefono = telefono;
     }
+
+    public String getTelefonoAlternativo() { return telefonoAlternativo; }
+
+    public void setTelefonoAlternativo(String telefonoAlternativo) { this.telefonoAlternativo = telefonoAlternativo; }
 
     public String getCorreo() {
         return correo;

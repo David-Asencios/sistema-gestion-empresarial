@@ -27,6 +27,12 @@ public class DetalleCotizacion {
     @Column(nullable = false, length = 200)
     private String descripcion;
 
+    @Column(name = "cantidad_equipos")
+    private Integer cantidadEquipos;
+
+    @Column(name = "dias_alquiler")
+    private Integer diasAlquiler;
+
     @NotNull
     @Positive
     @Column(nullable = false, precision = 10, scale = 2)
@@ -72,6 +78,10 @@ public class DetalleCotizacion {
         return id;
     }
 
+    public boolean requiereDatosAlquiler() {
+        return servicio != null && servicio.getTipo() == Servicio.Tipo.ALQUILER;
+    }
+
     public void setId(Long id) {
         this.id = id;
     }
@@ -82,6 +92,22 @@ public class DetalleCotizacion {
 
     public void setDescripcion(String descripcion) {
         this.descripcion = descripcion;
+    }
+
+    public Integer getCantidadEquipos() {
+        return cantidadEquipos;
+    }
+
+    public void setCantidadEquipos(Integer cantidadEquipos) {
+        this.cantidadEquipos = cantidadEquipos;
+    }
+
+    public Integer getDiasAlquiler() {
+        return diasAlquiler;
+    }
+
+    public void setDiasAlquiler(Integer diasAlquiler) {
+        this.diasAlquiler = diasAlquiler;
     }
 
     public BigDecimal getCantidad() {

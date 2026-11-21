@@ -22,3 +22,7 @@ frontend/.angular/
 # Sistema operativo
 .DS_Store
 Thumbs.db
+
+# Resultados locales de CI
+scripts/ci/__pycache__/
+frontend/auditoria-npm*.json

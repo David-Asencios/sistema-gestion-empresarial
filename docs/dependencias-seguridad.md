@@ -74,6 +74,8 @@ Un resultado cero indica ausencia de coincidencias en las fuentes consultadas en
 
 Este paquete atiende los avisos de dependencias identificados y añade el contraste transitivo Java con OSV. Siguen pendientes la automatización continua, ampliar las pruebas de interfaz, consolidar la documentación y separar la configuración para un despliegue público. El sistema local no se considera listo para publicarse únicamente por este resultado.
 
+Actualización posterior: las comprobaciones de GitHub Actions y el control OSV reutilizable ya se prepararon y validaron localmente; falta conectarlas al remoto y verificar su primera ejecución. Véase [integración continua](integracion-continua.md). Los demás pendientes anteriores continúan abiertos.
+
 ## Fuentes
 
 - [Aviso del mantenedor de jsoup sobre Cleaner](https://github.com/jhy/jsoup/security/advisories/GHSA-pmhh-3w7g-xqp8).

@@ -84,6 +84,8 @@ La reducción de consultas repetidas en disponibilidad, asignaciones y plantilla
 
 La revisión de avisos npm y OSV, las actualizaciones probadas y sus límites se detallan en [dependencias y seguridad](docs/dependencias-seguridad.md).
 
+Las comprobaciones preparadas para GitHub Actions, su validación local y el paso pendiente de conectarlas al remoto están en [integración continua](docs/integracion-continua.md).
+
 ```powershell
 Set-Location frontend
 npm.cmd ci

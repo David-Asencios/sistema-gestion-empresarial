@@ -1,6 +1,6 @@
 export type Modulo = 'clientes' | 'cotizaciones' | 'servicios' | 'productos' | 'usuarios' | 'plantillas-alcance';
 export type Campo = { key: string; label: string; type?: 'number' | 'email' | 'date' | 'select' | 'textarea' | 'checkbox' | 'password';
-  required?: boolean; options?: string[]; min?: number; step?: string; max?: number; fuente?: 'clientes' };
+  required?: boolean; options?: string[]; min?: number; step?: string; max?: number; pattern?: string; fuente?: 'clientes' };
 export const TITULOS: Record<Modulo, string> = {
   clientes: 'Clientes', cotizaciones: 'Cotizaciones',
   servicios: 'Servicios', productos: 'Productos', usuarios: 'Usuarios', 'plantillas-alcance': 'Plantillas de alcances'
@@ -17,7 +17,7 @@ const catalogo: Campo[] = [
 export const CAMPOS: Record<Modulo, Campo[]> = {
   clientes: [
     {key:'razonSocial',label:'Razón social',required:true,max:100},
-    {key:'ruc',label:'RUC',max:11},
+    {key:'ruc',label:'RUC',max:11,pattern:'[0-9]{11}'},
     {key:'nombreContacto',label:'Contacto principal de la ficha',required:true,max:100},
     {key:'telefono',label:'Teléfono',max:9},
     {key:'correo',label:'Correo',type:'email',max:100},

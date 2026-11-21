@@ -12,7 +12,7 @@ public record CotizacionRequestDTO(
         LocalDate fechaEmision,
         @Positive Integer vigenciaDias,
         @Size(max = 150) String asunto,
-        String alcanceServicio,
+        @Size(max = 60000) String alcanceServicio,
         @PositiveOrZero Long contactoId,
         @PositiveOrZero Long direccionId) {
 }

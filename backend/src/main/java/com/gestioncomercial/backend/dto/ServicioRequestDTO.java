@@ -14,6 +14,7 @@ public class ServicioRequestDTO {
     @Size(max = 150)
     private String nombre;
 
+    @Size(max = 60000)
     private String descripcion;
 
     @NotNull(message = "El precio referencial es obligatorio")

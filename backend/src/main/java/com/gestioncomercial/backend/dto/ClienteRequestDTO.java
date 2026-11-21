@@ -6,6 +6,7 @@ import jakarta.validation.constraints.*;
 /** Campos editables del contrato HTTP; los valores iniciales se aplican si se omiten. */
 public class ClienteRequestDTO {
     @Size(max = 11)
+    @Pattern(regexp = "[0-9]{11}", message = "El RUC debe tener 11 dígitos")
     private String ruc;
 
     @NotBlank @Size(max = 100)
@@ -36,7 +37,7 @@ public class ClienteRequestDTO {
     private Boolean activo = true;
 
     public String getRuc() { return ruc; }
-    public void setRuc(String ruc) { this.ruc = ruc; }
+    public void setRuc(String ruc) { this.ruc = ruc == null || ruc.isBlank() ? null : ruc.strip(); }
 
     public String getNombreComercial() { return nombreComercial; }
     public void setNombreComercial(String nombreComercial) { this.nombreComercial = nombreComercial; }

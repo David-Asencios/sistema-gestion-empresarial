@@ -152,7 +152,12 @@ public class ClienteService {
     }
 
     private String normalizarRuc(String ruc) {
-        return ruc == null || ruc.isBlank() ? null : ruc.trim();
+        if (ruc == null || ruc.isBlank()) return null;
+        String normalizado = ruc.strip();
+        if (!normalizado.matches("[0-9]{11}")) {
+            throw new IllegalArgumentException("El RUC debe tener 11 dígitos");
+        }
+        return normalizado;
     }
 
 

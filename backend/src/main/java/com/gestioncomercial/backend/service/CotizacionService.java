@@ -96,7 +96,7 @@ public class CotizacionService {
         asignarCliente(cotizacion, null);
         resolverSeleccionCliente(cotizacion, null);
         cotizacion.setAsunto(normalizarTexto(cotizacion.getAsunto()));
-        cotizacion.setAlcanceServicio(TextoEnriquecido.normalizar(cotizacion.getAlcanceServicio()));
+        cotizacion.setAlcanceServicio(normalizarAlcances(cotizacion.getAlcanceServicio()));
 
         if (cotizacion.getFechaEmision() == null) {
             cotizacion.setFechaEmision(LocalDate.now(ZoneId.of("America/Lima")));
@@ -164,7 +164,7 @@ public class CotizacionService {
         );
 
         // Actualizar alcances y consideraciones
-        existente.setAlcanceServicio(TextoEnriquecido.normalizar(cotizacion.getAlcanceServicio()));
+        existente.setAlcanceServicio(normalizarAlcances(cotizacion.getAlcanceServicio()));
 
         existente.setCliente(cotizacion.getCliente());
         existente.setSeleccionCliente(cotizacion.getSeleccionCliente());
@@ -397,6 +397,14 @@ public class CotizacionService {
 
     private String normalizarTexto(String texto) {
         return texto == null || texto.isBlank() ? null : texto.strip();
+    }
+
+    private String normalizarAlcances(String texto) {
+        String normalizado = TextoEnriquecido.normalizar(texto);
+        if (TextoEnriquecido.longitudTexto(normalizado) > 50000) {
+            throw new IllegalArgumentException("Los alcances admiten hasta 50000 caracteres de texto.");
+        }
+        return normalizado;
     }
 
     private String generarCodigoCotizacion() {

@@ -74,6 +74,8 @@ La suite habitual usa H2 y cubre los permisos, el cambio de contraseña, la revo
 
 La comprobación opcional sobre MySQL utiliza credenciales SELECT independientes y el perfil de prueba `mysql-verify`. Consulta [las correcciones de auditoría y la guía de verificación](docs/correcciones-auditoria-paquete-1.md) antes de habilitar `MYSQL_VERIFY=true`.
 
+Las validaciones de textos, asociaciones de plantillas, conceptos inactivos y RUC se describen en [el segundo paquete de auditoría](docs/correcciones-auditoria-paquete-2.md).
+
 ```powershell
 Set-Location frontend
 npm.cmd ci

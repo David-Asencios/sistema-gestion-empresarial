@@ -350,7 +350,7 @@
                           [required]="!!campo.required" [maxlength]="campo.max ?? 524288"></textarea> }
                         @case ('checkbox') { <input type="checkbox" [name]="campo.key" [(ngModel)]="f[campo.key]"> }
                         @case ('number') { <input type="number" [name]="campo.key" [(ngModel)]="f[campo.key]" [required]="!!campo.required" [min]="campo.min ?? null" [attr.step]="campo.step || '1'"> }
-                        @default { <input [type]="campo.type || 'text'" [name]="campo.key" [(ngModel)]="f[campo.key]" [required]="!!campo.required" [maxlength]="campo.max ?? 524288" [email]="campo.type === 'email'" [attr.minlength]="campo.type === 'password' ? 12 : null" [attr.autocomplete]="campo.type === 'password' ? 'new-password' : null"> }
+                        @default { <input [type]="campo.type || 'text'" [name]="campo.key" [(ngModel)]="f[campo.key]" [required]="!!campo.required" [maxlength]="campo.max ?? 524288" [pattern]="campo.pattern ?? ''" [email]="campo.type === 'email'" [attr.minlength]="campo.type === 'password' ? 12 : null" [attr.autocomplete]="campo.type === 'password' ? 'new-password' : null"> }
                       }
                       <ng-container [ngTemplateOutlet]="avisoCampo"
                         [ngTemplateOutletContext]="{mensaje: mensajeCampo(formRegistro.controls[campo.key], campo.key)}"></ng-container>
@@ -726,7 +726,7 @@
               <label>
                 {{ campo.label }}
                 <input [type]="campo.type || 'text'" [name]="campo.key" [attr.name]="campo.key" [(ngModel)]="cliente[campo.key]"
-                  [required]="!!campo.required" [maxlength]="campo.max ?? 524288" [email]="campo.type === 'email'"
+                  [required]="!!campo.required" [maxlength]="campo.max ?? 524288" [pattern]="campo.pattern ?? ''" [email]="campo.type === 'email'"
                   [disabled]="guardandoNuevoCliente() || !!cliente['registroGuardado']" (ngModelChange)="corregirCampo(campo.key)">
                 <ng-container [ngTemplateOutlet]="avisoCampo"
                   [ngTemplateOutletContext]="{mensaje: mensajeCampo(formClienteCotizacion.controls[campo.key], campo.key)}"></ng-container>

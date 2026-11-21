@@ -252,6 +252,7 @@ export class App implements OnInit {
     const errores = control.errors;
     if (errores['required']) return 'Completa este campo.';
     if (errores['email']) return 'Escribe un correo válido.';
+    if (errores['pattern'] && campo === 'ruc') return 'El RUC debe tener 11 dígitos.';
     if (errores['minlength']) return 'Mínimo ' + errores['minlength'].requiredLength + ' caracteres.';
     if (errores['maxlength']) return 'Máximo ' + errores['maxlength'].requiredLength + ' caracteres.';
     if (errores['min']) return 'Debe ser igual o mayor que ' + errores['min'].min + '.';

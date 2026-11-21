@@ -54,14 +54,22 @@ public final class TextoEnriquecido {
     }
 
     public static String normalizar(String texto) {
-        if (!tieneFormato(texto)) return texto;
+        if (!tieneFormato(texto)) {
+            validarTamano(texto);
+            return texto;
+        }
         var documento = limpiarDocumento(texto);
         if (documento.body().text().isBlank()) return "";
         String resultado = MARCA + documento.body().html() + "</div>";
-        if (resultado.getBytes(StandardCharsets.UTF_8).length > 60000) {
-            throw new IllegalArgumentException("El texto con formato es demasiado extenso. Divide el contenido.");
-        }
+        validarTamano(resultado);
         return resultado;
+    }
+
+    /** TEXT de MySQL limita bytes, no caracteres; no recortar contenido del usuario. */
+    public static void validarTamano(String texto) {
+        if (texto != null && texto.getBytes(StandardCharsets.UTF_8).length > 60000) {
+            throw new IllegalArgumentException("El texto supera los 60000 bytes UTF-8 permitidos. Divide el contenido.");
+        }
     }
 
     public static String htmlParaPdf(String texto) {

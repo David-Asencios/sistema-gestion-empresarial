@@ -56,6 +56,7 @@ public class DetalleCotizacionService {
 
         Cotizacion cotizacion = bloquearCotizacion(obtenerCotizacionId(detalle));
         validarCotizacionEditable(cotizacion);
+        validarConceptoActivo(detalle, null);
         asignarRelaciones(detalle, cotizacion);
         validarDatosAlquilerDelCatalogo(detalle);
 
@@ -88,6 +89,8 @@ public class DetalleCotizacionService {
 
         Cotizacion nuevaCotizacion = bloqueadas.get(nuevaCotizacionId);
         validarCotizacionEditable(nuevaCotizacion);
+
+        validarConceptoActivo(detalle, cotizacionAnteriorId.equals(nuevaCotizacionId) ? detalleExistente : null);
 
         detalleExistente.setDescripcion(detalle.getDescripcion());
         detalleExistente.setCantidad(detalle.getCantidad());
@@ -135,6 +138,28 @@ public class DetalleCotizacionService {
     private void validarDatosAlquilerDelCatalogo(DetalleCotizacion detalle) {
         if (detalle.requiereDatosAlquiler() && detalle.getDiasAlquiler() == null) {
             throw new IllegalArgumentException("Indica la cantidad de equipos y días para este servicio de alquiler.");
+        }
+    }
+
+    private void validarConceptoActivo(DetalleCotizacion entrada, DetalleCotizacion anterior) {
+        if (entrada.getServicio() != null) {
+            Long id = entrada.getServicio().getId();
+            boolean conservado = anterior != null && anterior.getServicio() != null
+                    && id.equals(anterior.getServicio().getId());
+            var servicio = servicioRepository.findById(id).orElseThrow(() ->
+                    new RecursoNoEncontradoException("El servicio indicado no existe"));
+            if (!conservado && !Boolean.TRUE.equals(servicio.getActivo())) {
+                throw new IllegalArgumentException("Selecciona un servicio activo.");
+            }
+        } else {
+            Long id = entrada.getProducto().getId();
+            boolean conservado = anterior != null && anterior.getProducto() != null
+                    && id.equals(anterior.getProducto().getId());
+            var producto = productoRepository.findById(id).orElseThrow(() ->
+                    new RecursoNoEncontradoException("El producto indicado no existe"));
+            if (!conservado && !Boolean.TRUE.equals(producto.getActivo())) {
+                throw new IllegalArgumentException("Selecciona un producto activo.");
+            }
         }
     }
 

@@ -83,3 +83,18 @@ Este paquete atiende los avisos de dependencias identificados y añade el contra
 - [Aviso del mantenedor de minimatch](https://github.com/isaacs/minimatch/security/advisories/GHSA-g3hv-75wg-m249).
 - [Cambios de glob 14](https://github.com/isaacs/node-glob/blob/main/changelog.md).
 - [API oficial de OSV: querybatch y paginación](https://google.github.io/osv.dev/post-v1-querybatch/).
+
+## Activación operativa
+
+Completada el 21 de noviembre de 2026:
+
+- Se incorporó el código probado e648066 a codex/auditoria-correcciones por avance directo.
+- Antes de modificar los artefactos se creó un respaldo completo actualizado, se restauró en una base independiente y se comprobaron sus 20 tablas por SHA-256. Se guardaron el JAR y los manifiestos npm anteriores.
+- Se detuvieron únicamente los procesos identificados del backend y frontend de esta copia.
+- Se instaló el JAR generado por la suite completa, comprobando su SHA-256 y la presencia de jsoup-1.23.2.jar.
+- npm ci instaló el lockfile corregido en la carpeta propia del frontend; npm audit sobre la instalación operativa informó cero avisos.
+- Los dos servicios volvieron a arrancar. Interfaz, CSRF directo y proxy API respondieron 200; la API privada sin sesión devolvió 401.
+- Los datos de las 20 tablas preexistentes se conservaron antes del arranque y los de las 18 tablas comerciales e históricas coincidieron con el respaldo restaurado después del arranque. Las dos tablas de sesión se excluyeron solo de esta segunda comparación por su actividad normal.
+- No se aplicaron migraciones nuevas: el esquema sigue en V3. No se añadieron registros comerciales de prueba ni se hizo push.
+
+Los respaldos y las evidencias permanecen fuera del repositorio, en el perfil local del usuario. Los avisos de npm sobre paquetes con scripts de instalación pendientes de aprobación no impidieron instalar, compilar ni arrancar en el entorno comprobado; no se habilitaron globalmente scripts adicionales para silenciarlos.

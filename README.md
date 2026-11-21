@@ -1,4 +1,4 @@
-# Sistema de Gestión Comercial App
+# Sistema de Gestión Empresarial
 
 Aplicación local para gestionar clientes, productos, servicios y cotizaciones. Usa Java 21, Spring Boot, Spring Security, MySQL 8 y Angular 21. El backend escucha en el puerto 8081 y la interfaz en el 4201.
 
@@ -84,7 +84,7 @@ La reducción de consultas repetidas en disponibilidad, asignaciones y plantilla
 
 La revisión de avisos npm y OSV, las actualizaciones probadas y sus límites se detallan en [dependencias y seguridad](docs/dependencias-seguridad.md).
 
-Las comprobaciones preparadas para GitHub Actions, su validación local y el paso pendiente de conectarlas al remoto están en [integración continua](docs/integracion-continua.md).
+El repositorio independiente está conectado a [GitHub](https://github.com/David-Asencios/sistema-gestion-empresarial). Las comprobaciones automáticas ya pasaron su primera ejecución: [ver GitHub Actions](https://github.com/David-Asencios/sistema-gestion-empresarial/actions/workflows/comprobaciones.yml). Su alcance y validación se describen en [integración continua](docs/integracion-continua.md).
 
 ```powershell
 Set-Location frontend

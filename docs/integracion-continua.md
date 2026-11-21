@@ -1,6 +1,6 @@
 # Comprobaciones automáticas con GitHub Actions
 
-Estado: preparado y validado localmente el 21 de noviembre de 2026. La ejecución alojada en GitHub está pendiente de configurar un remoto y subir el proyecto. Esta copia tiene repositorio Git local, pero no tiene ningún remoto configurado. No se ha hecho push, publicado el sistema ni cambiado la base de trabajo.
+Estado: conectado y validado en GitHub el 21 de noviembre de 2026. El repositorio privado independiente es David-Asencios/sistema-gestion-empresarial y la rama principal es main. Se subió el historial revisado; las tres comprobaciones de la primera ejecución terminaron correctamente. El sistema no se desplegó ni se modificó la base de trabajo.
 
 ## Qué ocurrirá al usar GitHub
 
@@ -74,7 +74,7 @@ Las cachés de Maven y npm aceleran descargas; no reemplazan npm ci ni el lockfi
 - Maven verify: 264 pruebas contabilizadas, 263 ejecutadas sin fallos ni errores y una comprobación Newman omitida.
 - npm ci limpio, build de producción y las dos auditorías npm correctos, sin avisos de vulnerabilidades. Continúa el aviso de optimización CommonJS de quill-delta.
 
-Los comandos locales se ejecutaron en Windows con Java 21 y MySQL 8.0.34; no había Docker disponible para reproducir el contenedor Ubuntu. La primera ejecución real en los runners de GitHub sigue pendiente. No se presenta la validación local como una ejecución ya aprobada en GitHub.
+Los comandos locales se ejecutaron primero en Windows con Java 21 y MySQL 8.0.34; no había Docker local disponible. Posteriormente la primera ejecución en GitHub confirmó también el runner Ubuntu y el contenedor MySQL de ensayo, con los tres trabajos correctos.
 
 ## Cómo repetirlo manualmente
 
@@ -98,11 +98,13 @@ python scripts/ci/auditar_java.py --tree backend/target/dependencias.json --outp
 
 Para backend y frontend se mantienen los comandos habituales documentados en README. No ejecutar el SQL de CI sobre tu base para intentar habilitar las pruebas MySQL manualmente; usar bases desechables y las instrucciones de los ensayos.
 
-## Activación pendiente en GitHub
+## Activación en GitHub completada
 
-1. Elegir o crear el repositorio remoto exclusivo de esta copia.
-2. Configurarlo y subir la rama con el workflow después de revisar los cambios.
-3. Abrir Actions y verificar la primera ejecución en GitHub, incluidas las diferencias Windows/Linux.
-4. Si se quiere impedir merges con errores, configurar después estas comprobaciones como obligatorias en las reglas de la rama. Crear el workflow no activa por sí solo esa protección.
+1. Se verificó que el repositorio nuevo del usuario era privado, estaba vacío y permitía subir cambios.
+2. Gitleaks 8.30.1 revisó los 14 commits del primer envío, con resultados redactados: no detectó secretos. También se revisaron los archivos versionados e históricos; no se subieron .env reales, respaldos ni PDF de clientes.
+3. Se configuró origin, se avanzó main sin perder commits y se publicó mediante push normal, sin force. main quedó siguiendo origin/main.
+4. [La primera ejecución de GitHub Actions](https://github.com/David-Asencios/sistema-gestion-empresarial/actions/runs/44955173317), correspondiente al commit ae0b75f, terminó con los tres trabajos en success: backend/MySQL, frontend/npm y dependencias Java/OSV.
 
-No se crearon repositorios remotos, reglas de ramas, secretos, despliegues ni envíos a GitHub durante esta preparación. El backend, frontend y diseño del sistema continúan como estaban; estos archivos se incorporan al repositorio sin necesidad de reiniciarlos.
+Para impedir merges con errores, queda configurar estas comprobaciones como obligatorias en las reglas de la rama. El workflow no activa por sí solo esa protección. El repositorio sigue privado; prepararlo para portafolio público requiere revisar además documentación, capturas y contenido empresarial.
+
+El usuario creó el remoto; se conectó y se subió el proyecto después de su indicación. No se cambiaron la visibilidad, reglas de ramas, secretos ni despliegues. El backend, frontend y diseño del sistema continúan como estaban; no fue necesario reiniciarlos.

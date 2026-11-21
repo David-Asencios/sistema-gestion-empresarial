@@ -74,7 +74,7 @@ Un resultado cero indica ausencia de coincidencias en las fuentes consultadas en
 
 Este paquete atiende los avisos de dependencias identificados y añade el contraste transitivo Java con OSV. Siguen pendientes la automatización continua, ampliar las pruebas de interfaz, consolidar la documentación y separar la configuración para un despliegue público. El sistema local no se considera listo para publicarse únicamente por este resultado.
 
-Actualización posterior: las comprobaciones de GitHub Actions y el control OSV reutilizable ya se prepararon y validaron localmente; falta conectarlas al remoto y verificar su primera ejecución. Véase [integración continua](integracion-continua.md). Los demás pendientes anteriores continúan abiertos.
+Actualización posterior: las comprobaciones de GitHub Actions y el control OSV reutilizable ya se validaron localmente y pasaron su primera ejecución en el repositorio privado de GitHub. Véase [integración continua](integracion-continua.md). Los demás pendientes anteriores continúan abiertos.
 
 ## Fuentes
 

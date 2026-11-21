@@ -63,3 +63,17 @@ No cambia el contrato JSON ni las rutas. No hay migración nueva, cambio de colu
 ## Validación del paquete
 
 Maven verify terminó con BUILD SUCCESS: 264 pruebas contabilizadas, 263 ejecutadas sin fallos ni errores y una prueba opcional de Postman omitida. Incluye las diez pruebas nuevas en H2, las once de integridad referencial en MySQL y las dos de lectura y validación de su esquema. La repetición independiente de las diez pruebas nuevas sobre MySQL también pasó. El JAR se generó con esta misma suite.
+
+## Activación operativa
+
+Completada el 21 de noviembre de 2026 tras la autorización de continuar:
+
+- El código probado dd70ccb se incorporó por avance directo a codex/auditoria-correcciones.
+- Se guardó el JAR anterior y se creó un respaldo completo actualizado, restaurado en una base independiente; sus 20 tablas preexistentes coincidieron por SHA-256.
+- Se instaló el mismo JAR generado por la suite, comprobando su SHA-256. No hubo migración nueva: la base permanece en V3.
+- Antes de reiniciar se verificó que las filas de las 20 tablas seguían idénticas al respaldo.
+- El backend arrancó validando las migraciones y el esquema. Interfaz, CSRF directo y proxy API devolvieron 200; la API privada sin sesión devolvió 401.
+- Después del arranque se compararon las 18 tablas comerciales e históricas, incluidos PDF y correlativo, con el respaldo restaurado: datos idénticos. Las dos tablas de sesión se excluyeron de esta segunda comparación porque cambian con su actividad normal.
+- No se introdujeron registros comerciales de prueba en la instalación operativa ni se hizo push.
+
+Los respaldos, los artefactos anteriores y las evidencias permanecen en el perfil local del usuario, fuera del repositorio.

@@ -14,5 +14,6 @@ public record CotizacionRequestDTO(
         @Size(max = 150) String asunto,
         @Size(max = 60000) String alcanceServicio,
         @PositiveOrZero Long contactoId,
-        @PositiveOrZero Long direccionId) {
+        @PositiveOrZero Long direccionId,
+        @PositiveOrZero Long version) {
 }

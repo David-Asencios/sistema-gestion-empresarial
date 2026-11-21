@@ -7,6 +7,7 @@ public final class ClienteMapper {
 
     public static Cliente toEntity(ClienteRequestDTO request) {
         Cliente cliente = new Cliente();
+        cliente.setVersion(request.getVersion());
         cliente.setRuc(request.getRuc());
         cliente.setRazonSocial(request.getRazonSocial());
         cliente.setNombreComercial(request.getNombreComercial());
@@ -23,6 +24,6 @@ public final class ClienteMapper {
         return new ClienteResponseDTO(
                 cliente.getId(), cliente.getRuc(), cliente.getRazonSocial(),
                 cliente.getNombreContacto(), cliente.getTelefono(), cliente.getCorreo(),
-                cliente.getDireccion(), cliente.getActivo(), cliente.getTelefonoAlternativo(), cliente.getNombreComercial());
+                cliente.getDireccion(), cliente.getActivo(), cliente.getTelefonoAlternativo(), cliente.getNombreComercial(), cliente.getVersion());
     }
 }

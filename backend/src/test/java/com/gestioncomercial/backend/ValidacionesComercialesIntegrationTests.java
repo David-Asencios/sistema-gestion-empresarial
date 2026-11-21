@@ -34,6 +34,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @Transactional
 class ValidacionesComercialesIntegrationTests {
     @Autowired MockMvc mvc;
+    @Autowired jakarta.persistence.EntityManager entityManager;
     @Autowired ClienteRepository clientes;
     @Autowired CotizacionRepository cotizaciones;
     @Autowired ServicioRepository servicios;
@@ -76,14 +77,16 @@ class ValidacionesComercialesIntegrationTests {
     void actualizaClienteSinRucYPermiteAsignarloYQuitarlo() throws Exception {
         Cliente sinRuc = clientes.save(cliente(null));
         String cuerpo = "{\"razonSocial\":\"Nombre actualizado\",\"nombreContacto\":\"Contacto\"%s}";
-        mvc.perform(put("/api/clientes/{id}", sinRuc.getId()).contentType(MediaType.APPLICATION_JSON)
+        mvc.perform(put("/api/clientes/{id}", sinRuc.getId()).with(VersionesSolicitud.actual(mvc)).contentType(MediaType.APPLICATION_JSON)
                         .content(cuerpo.formatted("")))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.ruc").doesNotExist())
                 .andExpect(jsonPath("$.razonSocial").value("Nombre actualizado"));
-        mvc.perform(put("/api/clientes/{id}", sinRuc.getId()).contentType(MediaType.APPLICATION_JSON)
+        entityManager.flush();
+        mvc.perform(put("/api/clientes/{id}", sinRuc.getId()).with(VersionesSolicitud.actual(mvc)).contentType(MediaType.APPLICATION_JSON)
                         .content(cuerpo.formatted(",\"ruc\":\"20987654321\"")))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.ruc").value("20987654321"));
-        mvc.perform(put("/api/clientes/{id}", sinRuc.getId()).contentType(MediaType.APPLICATION_JSON)
+        entityManager.flush();
+        mvc.perform(put("/api/clientes/{id}", sinRuc.getId()).with(VersionesSolicitud.actual(mvc)).contentType(MediaType.APPLICATION_JSON)
                         .content(cuerpo.formatted(",\"ruc\":\"   \"")))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.ruc").doesNotExist());
         assertThat(clientes.findById(sinRuc.getId()).orElseThrow().getRuc()).isNull();
@@ -92,13 +95,13 @@ class ValidacionesComercialesIntegrationTests {
     @Test
     void conservaRucPropioYRechazaDuplicadosCon409() throws Exception {
         String cuerpo = "{\"razonSocial\":\"Cliente de prueba\",\"nombreContacto\":\"Contacto\",\"ruc\":\"20123456789\"}";
-        mvc.perform(put("/api/clientes/{id}", cliente.getId()).contentType(MediaType.APPLICATION_JSON).content(cuerpo))
+        mvc.perform(put("/api/clientes/{id}", cliente.getId()).with(VersionesSolicitud.actual(mvc)).contentType(MediaType.APPLICATION_JSON).content(cuerpo))
                 .andExpect(status().isOk());
         long cantidad = clientes.count();
         mvc.perform(post("/api/clientes").contentType(MediaType.APPLICATION_JSON).content(cuerpo))
                 .andExpect(status().isConflict()).andExpect(jsonPath("$.mensaje").exists());
         Cliente otro = clientes.save(cliente(null));
-        mvc.perform(put("/api/clientes/{id}", otro.getId()).contentType(MediaType.APPLICATION_JSON).content(cuerpo))
+        mvc.perform(put("/api/clientes/{id}", otro.getId()).with(VersionesSolicitud.actual(mvc)).contentType(MediaType.APPLICATION_JSON).content(cuerpo))
                 .andExpect(status().isConflict());
         assertThat(clientes.count()).isEqualTo(cantidad + 1);
         assertThat(clientes.findById(otro.getId()).orElseThrow().getRuc()).isNull();
@@ -112,7 +115,7 @@ class ValidacionesComercialesIntegrationTests {
         mvc.perform(post("/api/cotizaciones").contentType(MediaType.APPLICATION_JSON).content(cuerpo))
                 .andExpect(status().isBadRequest()).andExpect(jsonPath(
                         referencia.isEmpty() || referencia.equals(",\"cliente\":null") ? "$.cliente" : "$['cliente.id']").exists());
-        mvc.perform(put("/api/cotizaciones/{id}", cotizacion.getId())
+        mvc.perform(put("/api/cotizaciones/{id}", cotizacion.getId()).with(VersionesSolicitud.actual(mvc))
                         .contentType(MediaType.APPLICATION_JSON).content(cuerpo))
                 .andExpect(status().isBadRequest());
         assertThat(cotizaciones.count()).isEqualTo(1);
@@ -125,7 +128,7 @@ class ValidacionesComercialesIntegrationTests {
         String cuerpo = "{\"titulo\":\"Cambio inválido\",\"canalOrigen\":\"WHATSAPP\",\"cliente\":{\"id\":99999999}}";
         mvc.perform(post("/api/cotizaciones").contentType(MediaType.APPLICATION_JSON).content(cuerpo))
                 .andExpect(status().isNotFound());
-        mvc.perform(put("/api/cotizaciones/{id}", cotizacion.getId())
+        mvc.perform(put("/api/cotizaciones/{id}", cotizacion.getId()).with(VersionesSolicitud.actual(mvc))
                         .contentType(MediaType.APPLICATION_JSON).content(cuerpo))
                 .andExpect(status().isNotFound());
         assertThat(cotizaciones.count()).isEqualTo(1);
@@ -142,7 +145,7 @@ class ValidacionesComercialesIntegrationTests {
         mvc.perform(post("/api/cotizaciones").contentType(MediaType.APPLICATION_JSON).content(cuerpo))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.cliente.razonSocial").value("Cliente de prueba"));
-        mvc.perform(put("/api/cotizaciones/{id}", cotizacion.getId())
+        mvc.perform(put("/api/cotizaciones/{id}", cotizacion.getId()).with(VersionesSolicitud.actual(mvc))
                         .contentType(MediaType.APPLICATION_JSON).content(cuerpo))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.cliente.razonSocial").value("Cliente de prueba"));

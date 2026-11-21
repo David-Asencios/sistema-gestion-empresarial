@@ -21,6 +21,8 @@ ON sistema_gestion_comercial_app.* TO 'comercial_app'@'localhost';
 
 La aplicación crea sus tablas al arrancar. La base empieza sin clientes, catálogos ni cotizaciones. La secuencia de códigos `COT-` es propia de esta base.
 
+Las instalaciones vacías utilizan las migraciones Flyway. Antes de arrancar esta versión sobre una base existente, revisar [la línea base, migraciones y contratos de versión](docs/migraciones-y-versiones.md). No se inicializa automáticamente una línea base sobre datos existentes.
+
 ### 2. Levantar el backend
 
 ```powershell

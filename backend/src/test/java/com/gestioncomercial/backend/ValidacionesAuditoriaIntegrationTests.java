@@ -32,7 +32,7 @@ class ValidacionesAuditoriaIntegrationTests {
         mvc.perform(post("/api/clientes").contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(datos)))
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.ruc").exists());
         long cliente = cliente();
-        mvc.perform(put("/api/clientes/{id}", cliente).contentType(MediaType.APPLICATION_JSON)
+        mvc.perform(put("/api/clientes/{id}", cliente).with(VersionesSolicitud.actual(mvc)).contentType(MediaType.APPLICATION_JSON)
                 .content(json.writeValueAsString(datos))).andExpect(status().isBadRequest());
         mvc.perform(get("/api/clientes/{id}", cliente)).andExpect(jsonPath("$.ruc").doesNotExist());
     }
@@ -155,7 +155,7 @@ class ValidacionesAuditoriaIntegrationTests {
         return JsonPath.<Number>read(resultado, "$.id").longValue();
     }
     private void actualizar(String ruta, Object cuerpo, int estado) throws Exception {
-        mvc.perform(put(ruta).contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(cuerpo)))
+        mvc.perform(put(ruta).with(VersionesSolicitud.actual(mvc)).contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(cuerpo)))
                 .andExpect(status().is(estado));
     }
 }

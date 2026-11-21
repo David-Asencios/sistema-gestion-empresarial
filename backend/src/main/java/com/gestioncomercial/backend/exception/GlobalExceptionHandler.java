@@ -24,6 +24,12 @@ public class GlobalExceptionHandler {
 
     private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
+    @ExceptionHandler(EdicionDesactualizadaException.class)
+    public ResponseEntity<Map<String, String>> manejarEdicionDesactualizada(EdicionDesactualizadaException ex) {
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(Map.of("codigo", "VERSION_DESACTUALIZADA", "mensaje", ex.getMessage()));
+    }
+
     @ExceptionHandler(RecursoEnUsoException.class)
     public ResponseEntity<Map<String, String>> manejarRecursoEnUso(RecursoEnUsoException ex) {
         return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("mensaje", ex.getMessage()));

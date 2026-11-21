@@ -5,6 +5,10 @@ import jakarta.validation.constraints.*;
 
 /** Campos editables del contrato HTTP; los valores iniciales se aplican si se omiten. */
 public class ClienteRequestDTO {
+    @PositiveOrZero
+    private Long version;
+    public Long getVersion() { return version; }
+    public void setVersion(Long version) { this.version = version; }
     @Size(max = 11)
     @Pattern(regexp = "[0-9]{11}", message = "El RUC debe tener 11 dígitos")
     private String ruc;

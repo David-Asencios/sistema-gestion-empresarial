@@ -10,6 +10,13 @@ import java.time.ZoneId;
 @Table(name = "cotizaciones")
 public class Cotizacion {
 
+    @Version
+    @Column(nullable = false)
+    private Long version;
+
+    public Long getVersion() { return version; }
+    public void setVersion(Long version) { this.version = version; }
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;

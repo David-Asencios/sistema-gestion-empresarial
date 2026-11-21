@@ -124,7 +124,7 @@ public class CotizacionController {
     public ResponseEntity<CotizacionResponseDTO> actualizarComentarioInterno(
             @PathVariable Long id, @Valid @RequestBody ComentarioCotizacionRequestDTO comentario) {
         return ResponseEntity.ok(CotizacionMapper.toResponse(
-                cotizacionService.actualizarComentarioInterno(id, comentario.comentarioInterno())));
+                cotizacionService.actualizarComentarioInterno(id, comentario.comentarioInterno(), comentario.version())));
     }
 
     @DeleteMapping("/{id}")

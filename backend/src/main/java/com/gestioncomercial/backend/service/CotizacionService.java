@@ -92,6 +92,7 @@ public class CotizacionService {
 
     @Transactional
     public Cotizacion guardarCotizacion(Cotizacion cotizacion) {
+        cotizacion.setVersion(null);
 
         asignarCliente(cotizacion, null);
         resolverSeleccionCliente(cotizacion, null);
@@ -130,6 +131,7 @@ public class CotizacionService {
     public Cotizacion actualizarCotizacion(Long id, Cotizacion cotizacion) {
 
         Cotizacion existente = bloquearCotizacion(id);
+        VersionEdicion.comprobar(cotizacion.getVersion(), existente.getVersion());
 
         if (existente.getEstado() != EstadoCotizacion.BORRADOR) {
             throw new IllegalArgumentException(
@@ -335,8 +337,9 @@ public class CotizacionService {
     }
 
     @Transactional
-    public Cotizacion actualizarComentarioInterno(Long id, String comentario) {
+    public Cotizacion actualizarComentarioInterno(Long id, String comentario, Long version) {
         Cotizacion cotizacion = bloquearCotizacion(id);
+        VersionEdicion.comprobar(version, cotizacion.getVersion());
         cotizacion.setComentarioInterno(normalizarTexto(comentario));
         return buscarCotizacionPorId(id);
     }

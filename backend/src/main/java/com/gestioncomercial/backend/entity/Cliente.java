@@ -11,6 +11,13 @@ import java.security.PrivateKey;
 @Table(name="clientes")
 public class Cliente {
 
+    @Version
+    @Column(nullable = false)
+    private Long version;
+
+    public Long getVersion() { return version; }
+    public void setVersion(Long version) { this.version = version; }
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;

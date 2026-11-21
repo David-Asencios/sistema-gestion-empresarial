@@ -37,6 +37,7 @@ public class ClienteService {
 
     @Transactional
     public Cliente guardarCliente(Cliente cliente, ClienteOpcionesDTO opciones) {
+        cliente.setVersion(null);
 
         cliente.setRuc(normalizarRuc(cliente.getRuc()));
         if (cliente.getRuc() != null && clienteRepository.existsByRuc(cliente.getRuc())) {
@@ -86,6 +87,7 @@ public class ClienteService {
 
         Cliente actual = clienteRepository.buscarParaEditar(id).orElseThrow(() ->
                 new RecursoNoEncontradoException("Cliente no encontrado con ID: " + id));
+        VersionEdicion.comprobar(cliente.getVersion(), actual.getVersion());
 
         cliente.setRuc(normalizarRuc(cliente.getRuc()));
         if (cliente.getRuc() != null

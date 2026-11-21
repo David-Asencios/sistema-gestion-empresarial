@@ -64,6 +64,7 @@
       </header>
       <div class="contenido">
         @if (error) { <div class="error" role="alert">{{ error }}</div> }
+        @if (conflictoEdicion) { <button mat-stroked-button type="button" (click)="verDatosActuales()" [disabled]="ocupado">Ver datos actuales</button> }
         @if (mensaje) { <div class="aviso" role="status">{{ mensaje }}</div> }
 
         @if (cambioAbierto) {
@@ -715,7 +716,37 @@
       </section>
     </div>
   }
-  <ng-template #formularioNuevoCliente>
+
+<ng-template #datosActualesDialogo>
+  <h2 mat-dialog-title id="titulo-datos-actuales">Datos guardados actualmente</h2>
+  <mat-dialog-content>
+    <p>Estos datos son de consulta. Lo que escribiste sigue en tu formulario.</p>
+    @if (datosActuales; as datos) {
+      <dl>
+        @for (campo of camposActuales; track campo.key) {
+          <dt><strong>{{ campo.label }}</strong></dt>
+          <dd>
+            @if (campo.key === 'alcanceServicio') { <app-texto-formateado [texto]="datos.registro[campo.key] || ''" /> }
+            @else if (campo.key === 'activo') { {{ datos.registro[campo.key] ? 'Activo' : 'Inactivo' }} }
+            @else { {{ datos.registro[campo.key] || '—' }} }
+          </dd>
+        }
+      </dl>
+      @if (datos.registro['opciones']; as opciones) {
+        @for (contacto of opciones.contactos; track contacto.id) {
+          <p><strong>Contacto:</strong> {{ contacto.nombre }} · {{ contacto.telefono }} · {{ contacto.correo }}</p>
+        }
+        @for (direccion of opciones.direcciones; track direccion.id) {
+          <p><strong>Dirección:</strong> {{ direccion.nombre }} · {{ direccion.direccion }}</p>
+        }
+      }
+    }
+    <p>Para guardar una nueva edición, vuelve a abrir el registro y revisa sus datos antes de aplicar tus cambios.</p>
+  </mat-dialog-content>
+  <mat-dialog-actions><button mat-button mat-dialog-close>Volver al formulario</button></mat-dialog-actions>
+</ng-template>
+
+<ng-template #formularioNuevoCliente>
     @if (nuevoCliente; as cliente) {
       <h2 mat-dialog-title id="titulo-nuevo-cliente">Nuevo cliente</h2>
       <form #formClienteCotizacion="ngForm" (ngSubmit)="guardarNuevoCliente()">

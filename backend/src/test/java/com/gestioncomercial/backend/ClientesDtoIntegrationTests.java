@@ -51,7 +51,7 @@ class ClientesDtoIntegrationTests {
         long nuevoId = ((Number) JsonPath.read(respuesta, "$.id")).longValue();
         assertThat(nuevoId).isNotEqualTo(existente.getId());
         assertThat(clientes.findById(existente.getId()).orElseThrow().getRazonSocial()).isEqualTo("Cliente original");
-        mvc.perform(put("/api/clientes/{id}", nuevoId).contentType(MediaType.APPLICATION_JSON)
+        mvc.perform(put("/api/clientes/{id}", nuevoId).with(VersionesSolicitud.actual(mvc)).contentType(MediaType.APPLICATION_JSON)
                         .content(cuerpo.replace("Cliente nuevo", "Cliente actualizado")))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.id").value(nuevoId))
                 .andExpect(jsonPath("$.razonSocial").value("Cliente actualizado"));
@@ -75,7 +75,7 @@ class ClientesDtoIntegrationTests {
         String nombre = campo.substring(1, campo.indexOf('"', 1));
         mvc.perform(post("/api/clientes").contentType(MediaType.APPLICATION_JSON).content(cuerpo))
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$." + nombre).exists());
-        mvc.perform(put("/api/clientes/{id}", existente.getId()).contentType(MediaType.APPLICATION_JSON).content(cuerpo))
+        mvc.perform(put("/api/clientes/{id}", existente.getId()).with(VersionesSolicitud.actual(mvc)).contentType(MediaType.APPLICATION_JSON).content(cuerpo))
                 .andExpect(status().isBadRequest());
         assertThat(clientes.count()).isEqualTo(1);
         assertThat(clientes.findById(existente.getId()).orElseThrow().getRazonSocial()).isEqualTo("Cliente original");

@@ -9,6 +9,7 @@ public final class CotizacionMapper {
 
     public static Cotizacion toEntity(CotizacionRequestDTO request) {
         Cotizacion cotizacion = new Cotizacion();
+        cotizacion.setVersion(request.version());
         Cliente cliente = new Cliente();
         cliente.setId(request.cliente().id());
         cotizacion.setCliente(cliente);
@@ -51,7 +52,7 @@ public final class CotizacionMapper {
         var datos = cotizacion.datosClienteDocumento();
         var seleccion = cotizacion.getSeleccionCliente();
         var clienteDto = new ClienteResponseDTO(cliente.getId(), datos.ruc(), datos.razonSocial(),
-                datos.nombreContacto(), datos.telefono(), datos.correo(), datos.direccion(), cliente.getActivo(), null, null);
+                datos.nombreContacto(), datos.telefono(), datos.correo(), datos.direccion(), cliente.getActivo(), null, null, cliente.getVersion());
         return new CotizacionResponseDTO(
                 cotizacion.getId(), cotizacion.getCodigo(), cotizacion.getFechaEmision(),
                 cotizacion.getFechaVencimiento(), cotizacion.getVigenciaDias(),
@@ -59,7 +60,7 @@ public final class CotizacionMapper {
                 cotizacion.getEstado(), cotizacion.getSubtotal(),
                 cotizacion.getIgv(), cotizacion.getTotal(), clienteDto, cotizacion.tieneEmisionArchivada(),
                 seleccion == null ? null : seleccion.contactoId(), seleccion == null ? null : seleccion.direccionId(),
-                cotizacion.isPdfAdjunto(), cotizacion.getReferenciaPdf(), cotizacion.getNombrePdf());
+                cotizacion.isPdfAdjunto(), cotizacion.getReferenciaPdf(), cotizacion.getNombrePdf(), cotizacion.getVersion());
     }
 
     public static DetalleCotizacionResponseDTO toResponse(DetalleCotizacion detalle) {

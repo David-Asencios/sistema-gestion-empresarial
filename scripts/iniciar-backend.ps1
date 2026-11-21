@@ -9,7 +9,7 @@ if (-not (Test-Path -LiteralPath $archivo -PathType Leaf)) {
 
 $variables = @{}
 Get-Content -LiteralPath $archivo | ForEach-Object {
-    if ($_ -match '^\s*(APP_DB_HOST|APP_DB_PORT|APP_DB_USERNAME|APP_DB_PASSWORD|APP_ADMIN_USERNAME)\s*=(.*)$') {
+    if ($_ -match '^\s*(APP_DB_HOST|APP_DB_PORT|APP_DB_NAME|APP_DB_USERNAME|APP_DB_PASSWORD|APP_ADMIN_USERNAME)\s*=(.*)$') {
         $variables[$Matches[1]] = $Matches[2]
     }
 }

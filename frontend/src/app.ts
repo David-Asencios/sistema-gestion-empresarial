@@ -40,6 +40,31 @@ type FormularioSeguimiento = {modo: 'agregar' | 'gestionar' | 'cerrar'; fecha: s
 })
 export class App implements OnInit {
   readonly sesion = inject(SesionLocal);
+  conflictoEdicion: {url: string; tipo: 'clientes' | 'cotizaciones'} | null = null;
+  datosActuales: {tipo: 'clientes' | 'cotizaciones'; registro: Fila} | null = null;
+  private readonly plantillaDatosActuales = viewChild.required<TemplateRef<unknown>>('datosActualesDialogo');
+  private dialogoDatosActuales: MatDialogRef<unknown> | null = null;
+
+  get camposActuales(): Campo[] {
+    return this.datosActuales?.tipo === 'clientes' ? CAMPOS.clientes : [
+      {key:'asunto', label:'Asunto'}, {key:'fechaEmision', label:'Fecha de emisión'},
+      {key:'vigenciaDias', label:'Vigencia (días)'}, {key:'alcanceServicio', label:'Alcances'},
+      {key:'comentarioInterno', label:'Comentario interno'}
+    ];
+  }
+
+  verDatosActuales() {
+    const conflicto = this.conflictoEdicion;
+    if (!conflicto) return;
+    return this.ejecutar(async () => {
+      const registro = await this.get<Fila>(conflicto.url);
+      if (conflicto.tipo === 'clientes') registro['opciones'] = await this.cargarOpcionesCliente(registro['id']);
+      this.datosActuales = {tipo: conflicto.tipo, registro};
+      this.dialogoDatosActuales = this.dialogo.open(this.plantillaDatosActuales(), {
+        width:'680px', maxWidth:'calc(100vw - 32px)', ariaLabelledBy:'titulo-datos-actuales'
+      });
+    });
+  }
   private readonly http = inject(HttpClient);
   archivoPdf: File | null = null;
   private readonly injector = inject(Injector);
@@ -275,6 +300,7 @@ export class App implements OnInit {
   private limpiarValidacion() {
     this.error = '';
     this.erroresCampo = {};
+    this.conflictoEdicion = null;
   }
 
   get campos(): Campo[] {
@@ -336,6 +362,8 @@ export class App implements OnInit {
   }
 
   private limpiarSesion(aviso: string) {
+    this.dialogoDatosActuales?.close();
+    this.datosActuales = null;
     this.cerrarMenu(false);
     this.sesion.perfil.set(null);
     this.sesion.aviso.set(aviso);
@@ -451,6 +479,9 @@ export class App implements OnInit {
   editar(fila?: Fila, modulo = this.modulo, insertarAlcances = false) {
     if (!this.aceptarSalida()) return;
     return this.ejecutar(async () => {
+      if (fila && (modulo === 'clientes' || modulo === 'cotizaciones')) {
+        fila = await this.get<Fila>('/api/' + modulo + '/' + fila['id']);
+      }
       if (modulo === 'cotizaciones') this.referencias.clientes = (await this.get<Fila[]>('/api/clientes'))
         .filter(cliente => cliente['activo'] || cliente['id'] === fila?.['cliente']?.id);
       if (modulo === 'cotizaciones') {
@@ -549,6 +580,7 @@ export class App implements OnInit {
       const modulo = this.modulo;
       const f = this.formulario;
       const body: Fila = {};
+      if (this.editando && (modulo === 'clientes' || modulo === 'cotizaciones')) body['version'] = f['version'];
       for (const campo of this.campos) {
         if (f[campo.key] !== undefined) body[campo.key] = f[campo.key];
       }
@@ -779,7 +811,7 @@ export class App implements OnInit {
       if (!this.cotizacion) return;
       const id = this.cotizacion['id'];
       const actualizada = await this.escribir<Fila>('PATCH', '/api/cotizaciones/' + id + '/comentario-interno',
-        {comentarioInterno: this.comentarioInterno});
+        {comentarioInterno: this.comentarioInterno, version: this.cotizacion['version']});
       if (this.cotizacion?.['id'] === id) {
         this.cotizacion = actualizada;
         this.comentarioInterno = actualizada['comentarioInterno'] ?? '';
@@ -1130,9 +1162,19 @@ export class App implements OnInit {
 
   private async escribir<T = unknown>(method: string, url: string, body?: unknown): Promise<T> {
     await this.csrf();
-    return firstValueFrom(this.http.request<T>(method, url, typeof body === 'string'
-      ? {body:JSON.stringify(body),headers:{'Content-Type':'application/json'}}
-      : {body}));
+    try {
+      return await firstValueFrom(this.http.request<T>(method, url, typeof body === 'string'
+        ? {body:JSON.stringify(body),headers:{'Content-Type':'application/json'}}
+        : {body}));
+    } catch (e) {
+      if (e instanceof HttpErrorResponse && e.status === 409 && e.error?.codigo === 'VERSION_DESACTUALIZADA') {
+        this.conflictoEdicion = {
+          url: url.replace(/\/(pdf-adjunto|comentario-interno)$/, ''),
+          tipo: url.startsWith('/api/clientes/') ? 'clientes' : 'cotizaciones'
+        };
+      }
+      throw e;
+    }
   }
 
   private async ejecutar(accion: () => Promise<void>) {

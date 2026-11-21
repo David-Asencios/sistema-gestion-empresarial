@@ -30,6 +30,14 @@
         <java.version>21</java.version>
     </properties>
     <dependencies>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-flyway</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.flywaydb</groupId>
+            <artifactId>flyway-mysql</artifactId>
+        </dependency>
         <dependency><groupId>org.jsoup</groupId><artifactId>jsoup</artifactId><version>1.22.1</version></dependency>
         <dependency>
             <groupId>org.springframework.boot</groupId>
@@ -90,6 +98,20 @@
 
     <build>
         <plugins>
+            <plugin>
+                <groupId>org.flywaydb</groupId>
+                <artifactId>flyway-maven-plugin</artifactId>
+                <version>${flyway.version}</version>
+                <configuration>
+                    <url>${env.MIGRATION_DB_URL}</url>
+                    <user>${env.MIGRATION_DB_USERNAME}</user>
+                    <password>${env.MIGRATION_DB_PASSWORD}</password>
+                    <locations><location>filesystem:src/main/resources/db/migration</location></locations>
+                    <baselineVersion>1</baselineVersion>
+                    <baselineOnMigrate>false</baselineOnMigrate>
+                    <cleanDisabled>true</cleanDisabled>
+                </configuration>
+            </plugin>
             <plugin>
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-maven-plugin</artifactId>

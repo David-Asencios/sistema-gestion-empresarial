@@ -9,5 +9,5 @@ public record CotizacionResponseDTO(
         Integer vigenciaDias, String asunto, String alcanceServicio, String comentarioInterno, EstadoCotizacion estado,
         BigDecimal subtotal, BigDecimal igv, BigDecimal total,
         ClienteResponseDTO cliente, boolean emisionArchivada, Long contactoId, Long direccionId,
-        boolean pdfAdjunto, String referenciaPdf, String nombrePdf) {
+        boolean pdfAdjunto, String referenciaPdf, String nombrePdf, Long version) {
 }

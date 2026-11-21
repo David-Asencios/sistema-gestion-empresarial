@@ -325,6 +325,15 @@ class AuthHttpIntegrationTests {
         }
 
         byte[] enviar(String metodo, String ruta, String datos, int estado) throws Exception {
+            if ((metodo.equals("PUT") && ruta.matches("/api/(clientes|cotizaciones)/[0-9]+"))
+                    || (metodo.equals("PATCH") && ruta.endsWith("/comentario-interno"))) {
+                String base = ruta.replace("/comentario-interno", "");
+                var actual = enviar("GET", base, null, 200);
+                var json = tools.jackson.databind.json.JsonMapper.builder().build();
+                var entrada = (tools.jackson.databind.node.ObjectNode) json.readTree(datos);
+                entrada.put("version", JsonPath.<Number>read(json(actual), "$.version").longValue());
+                datos = json.writeValueAsString(entrada);
+            }
             var req = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + ruta))
                     .timeout(Duration.ofSeconds(15));
             if (!cookies.isEmpty()) {
